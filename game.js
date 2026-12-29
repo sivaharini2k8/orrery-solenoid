@@ -15,7 +15,12 @@
   const startOverlay = document.getElementById("start-overlay");
   const howtoOverlay = document.getElementById("howto-overlay");
   const levelOverlay = document.getElementById("level-overlay");
+  const levelCompleteOverlay = document.getElementById("level-complete-overlay");
   const gameoverOverlay = document.getElementById("gameover-overlay");
+  const clearScoreEl = document.getElementById("clear-score");
+  const clearTimeEl = document.getElementById("clear-time");
+  const clearMenuBtn = document.getElementById("clear-menu-btn");
+  const nextLevelBtn = document.getElementById("next-level-btn");
   const selectedLevelLabel = document.getElementById("selected-level-label");
   const levelCards = Array.from(document.querySelectorAll(".level-card"));
 
@@ -296,6 +301,23 @@
     btnRepel.classList.toggle("hint-glow", state === "playing" && expected === 3);
   }
 
+  function completeLevel1() {
+    state = "levelcomplete";
+    if (score > bestScore) {
+      bestScore = Math.floor(score);
+      localStorage.setItem(BEST_KEY, String(bestScore));
+    }
+    if (clearScoreEl) clearScoreEl.textContent = String(Math.floor(score));
+    if (clearTimeEl) clearTimeEl.textContent = formatTime(elapsed);
+    levelCompleteOverlay.classList.remove("hidden");
+    puzzleBanner.classList.add("hidden");
+    ingameInstructions.classList.add("hidden");
+    touchControls.classList.add("hidden");
+    playTone(520, 0.18, "triangle", 0.08, 780);
+    setTimeout(() => playTone(660, 0.28, "sine", 0.08, 990), 140);
+    updateHUD();
+  }
+
   function handlePuzzleInput(coilNum) {
     if (state !== "playing") return;
     if (coilNum === puzzleSeq[puzzleProgress]) {
@@ -307,6 +329,11 @@
         popups.push({ x: cx, y: cy - maxRadius * 0.52, text: `SEQ +${bonus}`, color: "#ffe4a3", life: 1.0 });
         burstParticles(cx, cy - maxRadius * 0.72, "#ffe4a3", 14);
         playTone(520, 0.16, "triangle", 0.08, 780);
+        const cfg = LEVELS[selectedLevel] || LEVELS[1];
+        if (cfg.easyGuided) {
+          completeLevel1();
+          return;
+        }
         rollPuzzle();
       } else {
         playTone(440, 0.09, "sine", 0.06);
@@ -325,6 +352,7 @@
     startOverlay.classList.remove("hidden");
     howtoOverlay.classList.add("hidden");
     levelOverlay.classList.add("hidden");
+    levelCompleteOverlay.classList.add("hidden");
     gameoverOverlay.classList.add("hidden");
     hud.classList.add("hidden");
     puzzleBanner.classList.add("hidden");
@@ -372,6 +400,7 @@
     startOverlay.classList.add("hidden");
     howtoOverlay.classList.add("hidden");
     levelOverlay.classList.add("hidden");
+    levelCompleteOverlay.classList.add("hidden");
     gameoverOverlay.classList.add("hidden");
     hud.classList.remove("hidden");
     puzzleBanner.classList.remove("hidden");
@@ -542,6 +571,13 @@
     });
   }
   menuBtn.addEventListener("click", showMenu);
+  if (clearMenuBtn) clearMenuBtn.addEventListener("click", showMenu);
+  if (nextLevelBtn) {
+    nextLevelBtn.addEventListener("click", () => {
+      selectLevel(2);
+      startGame();
+    });
+  }
   howtoBtn.addEventListener("click", () => {
     startOverlay.classList.add("hidden");
     howtoOverlay.classList.remove("hidden");

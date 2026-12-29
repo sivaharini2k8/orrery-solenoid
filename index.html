@@ -197,6 +197,35 @@
       </div>
     </section>
 
+    <!-- Level Complete Overlay -->
+    <section id="level-complete-overlay" class="overlay hidden">
+      <div class="panel">
+        <div class="eyebrow">CALIBRATION COMPLETE</div>
+        <h2 class="title">LEVEL 1 <span>CLEARED!</span></h2>
+        <p class="subtitle">
+          Great work! You mastered the two-step solenoid sequence (<strong>S1 → S3</strong>).
+        </p>
+        <div class="stats-row">
+          <div class="stat">
+            <span class="hud-label">SCORE</span>
+            <span id="clear-score" class="stat-value">0</span>
+          </div>
+          <div class="stat">
+            <span class="hud-label">TIME</span>
+            <span id="clear-time" class="stat-value">00:00</span>
+          </div>
+          <div class="stat">
+            <span class="hud-label">NEXT</span>
+            <span class="stat-value">LVL II</span>
+          </div>
+        </div>
+        <div class="menu-secondary-row">
+          <button id="clear-menu-btn" class="secondary-btn" type="button">MENU</button>
+          <button id="next-level-btn" class="primary-btn" type="button">NEXT LEVEL</button>
+        </div>
+      </div>
+    </section>
+
     <!-- Game Over Overlay -->
     <section id="gameover-overlay" class="overlay hidden">
       <div class="panel">
