@@ -50,6 +50,15 @@
       </div>
     </header>
 
+    <!-- Two-Step Sequence Puzzle Banner (visible during play) -->
+    <div id="puzzle-banner" class="puzzle-banner hidden" aria-label="Solenoid sequence puzzle">
+      <span class="puzzle-label">SEQUENCE</span>
+      <span id="puzzle-step-0" class="puzzle-step active">S1</span>
+      <span class="puzzle-arrow">→</span>
+      <span id="puzzle-step-1" class="puzzle-step">S3</span>
+      <span id="puzzle-hint" class="puzzle-hint">Press 1</span>
+    </div>
+
     <!-- In-game Instructions & Controls -->
     <aside id="ingame-instructions" class="ingame-instructions hidden" aria-label="In-game controls">
       <div class="instr-tip">Collect <strong>cyan nodes</strong> · Dodge <strong>crimson hazards</strong></div>

@@ -6,6 +6,10 @@
 
   // UI elements
   const hud = document.getElementById("hud");
+  const puzzleBanner = document.getElementById("puzzle-banner");
+  const puzzleStep0 = document.getElementById("puzzle-step-0");
+  const puzzleStep1 = document.getElementById("puzzle-step-1");
+  const puzzleHint = document.getElementById("puzzle-hint");
   const ingameInstructions = document.getElementById("ingame-instructions");
   const touchControls = document.getElementById("touch-controls");
   const startOverlay = document.getElementById("start-overlay");
@@ -228,6 +232,59 @@
     });
   }
 
+  // Two-step solenoid sequence puzzle
+  let puzzleSeq = [1, 3]; // 1 = S1 (Attract), 3 = S3 (Repel)
+  let puzzleProgress = 0;
+
+  function rollPuzzle() {
+    const options = [
+      [1, 3],
+      [3, 1],
+      [1, 1],
+      [3, 3],
+    ];
+    puzzleSeq = options[Math.floor(Math.random() * options.length)];
+    puzzleProgress = 0;
+    updatePuzzleUI();
+  }
+
+  function updatePuzzleUI() {
+    const els = [puzzleStep0, puzzleStep1];
+    els.forEach((el, idx) => {
+      el.textContent = puzzleSeq[idx] === 1 ? "S1" : "S3";
+      el.classList.toggle("done", idx < puzzleProgress);
+      el.classList.toggle("active", idx === puzzleProgress);
+    });
+    const expected = puzzleSeq[puzzleProgress];
+    puzzleHint.textContent = expected === 1 ? "Hint: Press 1" : "Hint: Press 3";
+    btnAttract.classList.toggle("hint-glow", state === "playing" && expected === 1);
+    btnRepel.classList.toggle("hint-glow", state === "playing" && expected === 3);
+  }
+
+  function handlePuzzleInput(coilNum) {
+    if (state !== "playing") return;
+    if (coilNum === puzzleSeq[puzzleProgress]) {
+      puzzleProgress += 1;
+      if (puzzleProgress >= puzzleSeq.length) {
+        const bonus = 250 * combo;
+        score += bonus;
+        flux = Math.min(100, flux + 30);
+        popups.push({ x: cx, y: cy - maxRadius * 0.52, text: `SEQ +${bonus}`, color: "#ffe4a3", life: 1.0 });
+        burstParticles(cx, cy - maxRadius * 0.72, "#ffe4a3", 14);
+        playTone(520, 0.16, "triangle", 0.08, 780);
+        rollPuzzle();
+      } else {
+        playTone(440, 0.09, "sine", 0.06);
+        updatePuzzleUI();
+      }
+      updateHUD();
+    } else if (puzzleProgress > 0) {
+      puzzleProgress = 0;
+      playTone(190, 0.12, "square", 0.04, 140);
+      updatePuzzleUI();
+    }
+  }
+
   function showMenu() {
     state = "menu";
     startOverlay.classList.remove("hidden");
@@ -235,6 +292,7 @@
     levelOverlay.classList.add("hidden");
     gameoverOverlay.classList.add("hidden");
     hud.classList.add("hidden");
+    puzzleBanner.classList.add("hidden");
     ingameInstructions.classList.add("hidden");
     touchControls.classList.add("hidden");
   }
@@ -268,6 +326,7 @@
 
     spawnNode();
     spawnNode();
+    rollPuzzle();
     updateHUD();
   }
 
@@ -280,8 +339,10 @@
     levelOverlay.classList.add("hidden");
     gameoverOverlay.classList.add("hidden");
     hud.classList.remove("hidden");
+    puzzleBanner.classList.remove("hidden");
     ingameInstructions.classList.remove("hidden");
     touchControls.classList.remove("hidden");
+    updatePuzzleUI();
     playTone(260, 0.25, "triangle", 0.08, 520);
   }
 
@@ -295,6 +356,7 @@
     finalBestEl.textContent = String(Math.floor(bestScore));
     finalWaveEl.textContent = String(wave);
     gameoverOverlay.classList.remove("hidden");
+    puzzleBanner.classList.add("hidden");
     ingameInstructions.classList.add("hidden");
     touchControls.classList.add("hidden");
     updateHUD();
@@ -379,10 +441,12 @@
       e.preventDefault();
       if (state === "menu") startGame();
       else {
+        if (!e.repeat) handlePuzzleInput(1);
         ensureAudio();
         attractHeld = true;
       }
     } else if (e.code === "ShiftLeft" || e.code === "ShiftRight" || e.code === "Digit3" || e.code === "Numpad3") {
+      if (!e.repeat) handlePuzzleInput(3);
       ensureAudio();
       repelHeld = true;
     } else if (e.code === "KeyE" || e.code === "Digit2" || e.code === "Numpad2") {
@@ -470,8 +534,14 @@
     btn.addEventListener("pointerleave", release);
     btn.addEventListener("pointercancel", release);
   }
-  bindHoldButton(btnAttract, (v) => { attractHeld = v; });
-  bindHoldButton(btnRepel, (v) => { repelHeld = v; });
+  bindHoldButton(btnAttract, (v) => {
+    if (v && !attractHeld) handlePuzzleInput(1);
+    attractHeld = v;
+  });
+  bindHoldButton(btnRepel, (v) => {
+    if (v && !repelHeld) handlePuzzleInput(3);
+    repelHeld = v;
+  });
 
   // Update loop
   function update(dt) {
