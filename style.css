@@ -378,6 +378,137 @@ kbd {
   transform: translateY(0);
 }
 
+.selected-level-chip {
+  display: inline-block;
+  margin-bottom: 18px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(212, 163, 89, 0.1);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--text-dim);
+}
+
+.selected-level-chip strong {
+  color: var(--brass);
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.menu-secondary-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.secondary-btn {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 12px 22px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--brass);
+  background: rgba(15, 23, 42, 0.72);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.12s;
+}
+
+.secondary-btn:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  background: rgba(56, 232, 255, 0.1);
+  transform: translateY(-1px);
+}
+
+.secondary-btn:active {
+  transform: translateY(0);
+}
+
+.howto-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+  margin: 18px 0 24px;
+}
+
+.howto-item {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+
+.howto-item strong {
+  display: block;
+  font-size: 13px;
+  color: var(--brass);
+  margin-bottom: 3px;
+}
+
+.howto-item p {
+  font-size: 12px;
+  color: var(--text-dim);
+  line-height: 1.45;
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 18px 0 24px;
+}
+
+.level-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.12s;
+}
+
+.level-card:hover {
+  border-color: var(--cyan);
+  transform: translateY(-2px);
+}
+
+.level-card.active {
+  border-color: var(--cyan);
+  background: rgba(56, 232, 255, 0.14);
+  box-shadow: 0 0 18px rgba(56, 232, 255, 0.22);
+}
+
+.level-num {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--brass);
+}
+
+.level-name {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.level-desc {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
 @media (max-width: 680px) {
   .hud {
     padding: 10px 12px;
@@ -385,7 +516,8 @@ kbd {
   .hud-center {
     display: none;
   }
-  .controls-grid {
+  .controls-grid,
+  .level-grid {
     grid-template-columns: 1fr;
   }
   .ctrl-btn kbd {

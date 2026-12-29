@@ -60,20 +60,85 @@
     <!-- Start Overlay -->
     <section id="start-overlay" class="overlay">
       <div class="panel">
-        <div class="eyebrow">PHASE 1 // CLOCKWORK ELECTROMAGNETICS</div>
+        <div class="eyebrow">PHASE 3 // CLOCKWORK ELECTROMAGNETICS</div>
         <h1 class="title">ORRERY <span>SOLENOID</span></h1>
         <p class="subtitle">
           Shift your orbital sphere across the brass rings by energizing the central solenoid.
           Harvest harmonic nodes, evade static anomalies, and unleash Flux Pulses.
         </p>
 
-        <div class="controls-grid">
-          <div class="control-item"><kbd>SPACE</kbd> / <strong>Left Hold</strong><span>Pull inward</span></div>
-          <div class="control-item"><kbd>SHIFT</kbd> / <strong>Right Hold</strong><span>Push outward</span></div>
-          <div class="control-item"><kbd>E</kbd> / <strong>Pulse Btn</strong><span>Clear hazards at 100%</span></div>
+        <div class="selected-level-chip">
+          SELECTED: <strong id="selected-level-label">I. Brass Ignition</strong>
         </div>
 
-        <button id="start-btn" class="primary-btn" type="button">ENGAGE SOLENOID</button>
+        <div class="menu-buttons">
+          <button id="start-btn" class="primary-btn" type="button">PLAY</button>
+          <div class="menu-secondary-row">
+            <button id="howto-btn" class="secondary-btn" type="button">HOW TO PLAY</button>
+            <button id="levels-btn" class="secondary-btn" type="button">LEVEL SELECT</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How to Play Overlay -->
+    <section id="howto-overlay" class="overlay hidden">
+      <div class="panel">
+        <div class="eyebrow">OPERATOR MANUAL</div>
+        <h2 class="title">HOW TO <span>PLAY</span></h2>
+        <div class="howto-list">
+          <div class="howto-item">
+            <strong>1. Attract (<kbd>SPACE</kbd> / Left Hold)</strong>
+            <p>Energize North polarity to pull your orb inward. Inner rings spin faster.</p>
+          </div>
+          <div class="howto-item">
+            <strong>2. Repel (<kbd>SHIFT</kbd> / Right Hold)</strong>
+            <p>Reverse polarity to push your orb outward to outer brass rings.</p>
+          </div>
+          <div class="howto-item">
+            <strong>3. Collect Harmonic Nodes</strong>
+            <p>Gather cyan diamond motes to build your Combo Multiplier and charge Flux.</p>
+          </div>
+          <div class="howto-item">
+            <strong>4. Flux Pulse (<kbd>E</kbd> / Pulse Btn)</strong>
+            <p>At 100% Flux, trigger an EMP pulse to clear all crimson static hazards.</p>
+          </div>
+        </div>
+        <button id="howto-back-btn" class="secondary-btn" type="button">BACK TO MENU</button>
+      </div>
+    </section>
+
+    <!-- Level Selection Overlay -->
+    <section id="level-overlay" class="overlay hidden">
+      <div class="panel">
+        <div class="eyebrow">ORBITAL CALIBRATION</div>
+        <h2 class="title">LEVEL <span>SELECT</span></h2>
+        <div id="level-grid" class="level-grid">
+          <button class="level-card active" type="button" data-level="1">
+            <span class="level-num">I</span>
+            <span class="level-name">Brass Ignition</span>
+            <span class="level-desc">Calm orbit · 3 shields</span>
+          </button>
+          <button class="level-card" type="button" data-level="2">
+            <span class="level-num">II</span>
+            <span class="level-name">Harmonic Drift</span>
+            <span class="level-desc">Faster rings · x1.25 score</span>
+          </button>
+          <button class="level-card" type="button" data-level="3">
+            <span class="level-num">III</span>
+            <span class="level-name">Coil Tempest</span>
+            <span class="level-desc">Dense hazards · x1.5 score</span>
+          </button>
+          <button class="level-card" type="button" data-level="4">
+            <span class="level-num">IV</span>
+            <span class="level-name">Sovereign Core</span>
+            <span class="level-desc">Overclocked · x2 score</span>
+          </button>
+        </div>
+        <div class="menu-secondary-row">
+          <button id="levels-back-btn" class="secondary-btn" type="button">BACK TO MENU</button>
+          <button id="levels-play-btn" class="primary-btn" type="button">PLAY SELECTED</button>
+        </div>
       </div>
     </section>
 
@@ -96,7 +161,10 @@
             <span id="final-wave" class="stat-value">1</span>
           </div>
         </div>
-        <button id="restart-btn" class="primary-btn" type="button">RE-ENERGIZE</button>
+        <div class="menu-secondary-row">
+          <button id="menu-btn" class="secondary-btn" type="button">MENU</button>
+          <button id="restart-btn" class="primary-btn" type="button">RE-ENERGIZE</button>
+        </div>
       </div>
     </section>
   </div>

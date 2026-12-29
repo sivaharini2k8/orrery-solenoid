@@ -8,7 +8,11 @@
   const hud = document.getElementById("hud");
   const touchControls = document.getElementById("touch-controls");
   const startOverlay = document.getElementById("start-overlay");
+  const howtoOverlay = document.getElementById("howto-overlay");
+  const levelOverlay = document.getElementById("level-overlay");
   const gameoverOverlay = document.getElementById("gameover-overlay");
+  const selectedLevelLabel = document.getElementById("selected-level-label");
+  const levelCards = Array.from(document.querySelectorAll(".level-card"));
 
   const scoreEl = document.getElementById("score-value");
   const bestEl = document.getElementById("best-value");
@@ -24,6 +28,12 @@
   const btnPulse = document.getElementById("btn-pulse");
 
   const startBtn = document.getElementById("start-btn");
+  const howtoBtn = document.getElementById("howto-btn");
+  const howtoBackBtn = document.getElementById("howto-back-btn");
+  const levelsBtn = document.getElementById("levels-btn");
+  const levelsBackBtn = document.getElementById("levels-back-btn");
+  const levelsPlayBtn = document.getElementById("levels-play-btn");
+  const menuBtn = document.getElementById("menu-btn");
   const restartBtn = document.getElementById("restart-btn");
   const finalScoreEl = document.getElementById("final-score");
   const finalBestEl = document.getElementById("final-best");
@@ -199,13 +209,42 @@
     polarityLabel.textContent = repelHeld ? "REPEL" : "ATTRACT";
   }
 
+  // Level definitions
+  const LEVELS = {
+    1: { label: "I. Brass Ignition", speedMult: 1.0, hazardRate: 1.0, scoreMult: 1.0, startWave: 1 },
+    2: { label: "II. Harmonic Drift", speedMult: 1.18, hazardRate: 0.85, scoreMult: 1.25, startWave: 2 },
+    3: { label: "III. Coil Tempest", speedMult: 1.32, hazardRate: 0.72, scoreMult: 1.5, startWave: 3 },
+    4: { label: "IV. Sovereign Core", speedMult: 1.48, hazardRate: 0.6, scoreMult: 2.0, startWave: 4 },
+  };
+  let selectedLevel = 1;
+
+  function selectLevel(levelNum) {
+    if (!LEVELS[levelNum]) return;
+    selectedLevel = levelNum;
+    selectedLevelLabel.textContent = LEVELS[levelNum].label;
+    levelCards.forEach((card) => {
+      card.classList.toggle("active", Number(card.dataset.level) === levelNum);
+    });
+  }
+
+  function showMenu() {
+    state = "menu";
+    startOverlay.classList.remove("hidden");
+    howtoOverlay.classList.add("hidden");
+    levelOverlay.classList.add("hidden");
+    gameoverOverlay.classList.add("hidden");
+    hud.classList.add("hidden");
+    touchControls.classList.add("hidden");
+  }
+
   function resetGame() {
+    const cfg = LEVELS[selectedLevel] || LEVELS[1];
     score = 0;
     combo = 1;
     comboTimer = 0;
     integrity = maxIntegrity;
     flux = 0;
-    wave = 1;
+    wave = cfg.startWave;
     elapsed = 0;
     shake = 0;
     hitFlash = 0;
@@ -214,7 +253,7 @@
     player.angle = -Math.PI / 2;
     player.radiusNorm = 0.55;
     player.radialVel = 0;
-    player.angularSpeed = 1.55;
+    player.angularSpeed = 1.55 * cfg.speedMult;
     player.trail = [];
     player.invuln = 0;
 
@@ -223,7 +262,7 @@
     particles = [];
     popups = [];
     nodeSpawnTimer = 0.4;
-    hazardSpawnTimer = 1.8;
+    hazardSpawnTimer = 1.8 * cfg.hazardRate;
 
     spawnNode();
     spawnNode();
@@ -235,6 +274,8 @@
     resetGame();
     state = "playing";
     startOverlay.classList.add("hidden");
+    howtoOverlay.classList.add("hidden");
+    levelOverlay.classList.add("hidden");
     gameoverOverlay.classList.add("hidden");
     hud.classList.remove("hidden");
     touchControls.classList.remove("hidden");
@@ -369,6 +410,30 @@
   // Buttons
   startBtn.addEventListener("click", startGame);
   restartBtn.addEventListener("click", startGame);
+  menuBtn.addEventListener("click", showMenu);
+  howtoBtn.addEventListener("click", () => {
+    startOverlay.classList.add("hidden");
+    howtoOverlay.classList.remove("hidden");
+  });
+  howtoBackBtn.addEventListener("click", () => {
+    howtoOverlay.classList.add("hidden");
+    startOverlay.classList.remove("hidden");
+  });
+  levelsBtn.addEventListener("click", () => {
+    startOverlay.classList.add("hidden");
+    levelOverlay.classList.remove("hidden");
+  });
+  levelsBackBtn.addEventListener("click", () => {
+    levelOverlay.classList.add("hidden");
+    startOverlay.classList.remove("hidden");
+  });
+  levelsPlayBtn.addEventListener("click", startGame);
+  levelCards.forEach((card) => {
+    card.addEventListener("click", () => {
+      selectLevel(Number(card.dataset.level));
+      playTone(360 + Number(card.dataset.level) * 55, 0.08, "sine", 0.05);
+    });
+  });
   btnPulse.addEventListener("click", triggerPulse);
 
   polarityBtn.addEventListener("click", () => {
