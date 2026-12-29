@@ -79,10 +79,20 @@
 
     <!-- Two-Step Sequence Puzzle Banner (visible during play) -->
     <div id="puzzle-banner" class="puzzle-banner hidden" aria-label="Solenoid sequence puzzle">
-      <span class="puzzle-label">SEQUENCE</span>
-      <span id="puzzle-step-0" class="puzzle-step active">S1</span>
-      <span class="puzzle-arrow">→</span>
-      <span id="puzzle-step-1" class="puzzle-step">S3</span>
+      <div class="puzzle-lanes">
+        <div class="puzzle-lane" id="puzzle-lane-a">
+          <span class="puzzle-label" id="puzzle-label-a">SEQUENCE</span>
+          <span id="puzzle-step-0" class="puzzle-step active">S1</span>
+          <span class="puzzle-arrow">→</span>
+          <span id="puzzle-step-1" class="puzzle-step">S3</span>
+        </div>
+        <div class="puzzle-lane hidden" id="puzzle-lane-b">
+          <span class="puzzle-label">LANE B</span>
+          <span id="puzzle-b-step-0" class="puzzle-step">S3</span>
+          <span class="puzzle-arrow">→</span>
+          <span id="puzzle-b-step-1" class="puzzle-step">S1</span>
+        </div>
+      </div>
       <span id="puzzle-hint" class="puzzle-hint">Press 1</span>
     </div>
 
@@ -177,7 +187,7 @@
           <button class="level-card" type="button" data-level="2">
             <span class="level-num">II</span>
             <span class="level-name">Harmonic Drift</span>
-            <span class="level-desc">Faster rings · x1.25 score</span>
+            <span class="level-desc">2 puzzle lanes · harder challenge</span>
           </button>
           <button class="level-card" type="button" data-level="3">
             <span class="level-num">III</span>

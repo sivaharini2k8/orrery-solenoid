@@ -7,8 +7,12 @@
   // UI elements
   const hud = document.getElementById("hud");
   const puzzleBanner = document.getElementById("puzzle-banner");
+  const puzzleLabelA = document.getElementById("puzzle-label-a");
+  const puzzleLaneB = document.getElementById("puzzle-lane-b");
   const puzzleStep0 = document.getElementById("puzzle-step-0");
   const puzzleStep1 = document.getElementById("puzzle-step-1");
+  const puzzleBStep0 = document.getElementById("puzzle-b-step-0");
+  const puzzleBStep1 = document.getElementById("puzzle-b-step-1");
   const puzzleHint = document.getElementById("puzzle-hint");
   const ingameInstructions = document.getElementById("ingame-instructions");
   const touchControls = document.getElementById("touch-controls");
@@ -242,10 +246,10 @@
 
   // Level definitions
   const LEVELS = {
-    1: { label: "I. Brass Ignition", speedMult: 0.85, hazardRate: 1.25, scoreMult: 1.0, startWave: 1, easyGuided: true },
-    2: { label: "II. Harmonic Drift", speedMult: 1.18, hazardRate: 0.85, scoreMult: 1.25, startWave: 2, easyGuided: false },
-    3: { label: "III. Coil Tempest", speedMult: 1.32, hazardRate: 0.72, scoreMult: 1.5, startWave: 3, easyGuided: false },
-    4: { label: "IV. Sovereign Core", speedMult: 1.48, hazardRate: 0.6, scoreMult: 2.0, startWave: 4, easyGuided: false },
+    1: { label: "I. Brass Ignition", speedMult: 0.85, hazardRate: 1.25, scoreMult: 1.0, startWave: 1, easyGuided: true, lanes: 1 },
+    2: { label: "II. Harmonic Drift", speedMult: 1.24, hazardRate: 0.78, scoreMult: 1.35, startWave: 2, easyGuided: false, lanes: 2 },
+    3: { label: "III. Coil Tempest", speedMult: 1.32, hazardRate: 0.72, scoreMult: 1.5, startWave: 3, easyGuided: false, lanes: 2 },
+    4: { label: "IV. Sovereign Core", speedMult: 1.48, hazardRate: 0.6, scoreMult: 2.0, startWave: 4, easyGuided: false, lanes: 2 },
   };
   let selectedLevel = 1;
 
@@ -258,15 +262,18 @@
     });
   }
 
-  // Two-step solenoid sequence puzzle
-  let puzzleSeq = [1, 3]; // 1 = S1 (Attract), 3 = S3 (Repel)
+  // Two-step solenoid sequence puzzle (with dual lanes on Level 2+)
+  let puzzleSeq = [1, 3]; // Lane A: 1 = S1 (Attract), 3 = S3 (Repel)
   let puzzleProgress = 0;
+  let puzzleSeqB = [3, 1]; // Lane B (active on Level 2+)
+  let puzzleProgressB = 0;
 
   function rollPuzzle() {
     const cfg = LEVELS[selectedLevel] || LEVELS[1];
     if (cfg.easyGuided) {
       // Easy Level 1 always uses the clear two-step S1 -> S3 sequence
       puzzleSeq = [1, 3];
+      puzzleSeqB = [3, 1];
     } else {
       const options = [
         [1, 3],
@@ -275,25 +282,46 @@
         [3, 3],
       ];
       puzzleSeq = options[Math.floor(Math.random() * options.length)];
+      puzzleSeqB = options[Math.floor(Math.random() * options.length)];
     }
     puzzleProgress = 0;
+    puzzleProgressB = 0;
     updatePuzzleUI();
   }
 
   function updatePuzzleUI() {
-    const els = [puzzleStep0, puzzleStep1];
-    els.forEach((el, idx) => {
+    const cfg = LEVELS[selectedLevel] || LEVELS[1];
+    const dualLane = cfg.lanes === 2;
+    if (puzzleLabelA) puzzleLabelA.textContent = dualLane ? "LANE A" : "SEQUENCE";
+    if (puzzleLaneB) puzzleLaneB.classList.toggle("hidden", !dualLane);
+
+    const elsA = [puzzleStep0, puzzleStep1];
+    elsA.forEach((el, idx) => {
       el.textContent = puzzleSeq[idx] === 1 ? "S1" : "S3";
       el.classList.toggle("done", idx < puzzleProgress);
-      el.classList.toggle("active", idx === puzzleProgress);
+      el.classList.toggle("active", idx === puzzleProgress && puzzleProgress < puzzleSeq.length);
     });
-    const expected = puzzleSeq[puzzleProgress];
-    const stepNum = puzzleProgress + 1;
-    const cfg = LEVELS[selectedLevel] || LEVELS[1];
+
+    if (dualLane && puzzleBStep0 && puzzleBStep1) {
+      const elsB = [puzzleBStep0, puzzleBStep1];
+      elsB.forEach((el, idx) => {
+        el.textContent = puzzleSeqB[idx] === 1 ? "S1" : "S3";
+        el.classList.toggle("done", idx < puzzleProgressB);
+        el.classList.toggle("active", puzzleProgress >= puzzleSeq.length && idx === puzzleProgressB);
+      });
+    }
+
+    const activeSeq = dualLane && puzzleProgress >= puzzleSeq.length ? puzzleSeqB : puzzleSeq;
+    const activeIdx = dualLane && puzzleProgress >= puzzleSeq.length ? puzzleProgressB : puzzleProgress;
+    const expected = activeSeq[activeIdx];
+    const stepNum = activeIdx + 1;
     if (cfg.easyGuided) {
       puzzleHint.textContent = expected === 1
         ? `Step ${stepNum}/2: Press 1 (Attract)`
         : `Step ${stepNum}/2: Press 3 (Repel)`;
+    } else if (dualLane) {
+      const laneTag = puzzleProgress >= puzzleSeq.length ? "B" : "A";
+      puzzleHint.textContent = expected === 1 ? `Lane ${laneTag}: Press 1` : `Lane ${laneTag}: Press 3`;
     } else {
       puzzleHint.textContent = expected === 1 ? "Hint: Press 1" : "Hint: Press 3";
     }
@@ -320,21 +348,57 @@
 
   function handlePuzzleInput(coilNum) {
     if (state !== "playing") return;
+    const cfg = LEVELS[selectedLevel] || LEVELS[1];
+    const dualLane = cfg.lanes === 2;
+
+    if (dualLane && puzzleProgress >= puzzleSeq.length) {
+      // Solving Lane B
+      if (coilNum === puzzleSeqB[puzzleProgressB]) {
+        puzzleProgressB += 1;
+        if (puzzleProgressB >= puzzleSeqB.length) {
+          const bonus = Math.round(450 * combo * cfg.scoreMult);
+          score += bonus;
+          flux = Math.min(100, flux + 40);
+          popups.push({ x: cx, y: cy - maxRadius * 0.52, text: `DUAL LANE +${bonus}`, color: "#a6ffcb", life: 1.1 });
+          burstParticles(cx, cy - maxRadius * 0.72, "#a6ffcb", 18);
+          playTone(580, 0.18, "triangle", 0.09, 880);
+          rollPuzzle();
+        } else {
+          playTone(480, 0.09, "sine", 0.06);
+          updatePuzzleUI();
+        }
+        updateHUD();
+      } else {
+        puzzleProgressB = 0;
+        playTone(190, 0.12, "square", 0.04, 140);
+        updatePuzzleUI();
+      }
+      return;
+    }
+
     if (coilNum === puzzleSeq[puzzleProgress]) {
       puzzleProgress += 1;
       if (puzzleProgress >= puzzleSeq.length) {
-        const bonus = 250 * combo;
-        score += bonus;
-        flux = Math.min(100, flux + 30);
-        popups.push({ x: cx, y: cy - maxRadius * 0.52, text: `SEQ +${bonus}`, color: "#ffe4a3", life: 1.0 });
-        burstParticles(cx, cy - maxRadius * 0.72, "#ffe4a3", 14);
-        playTone(520, 0.16, "triangle", 0.08, 780);
-        const cfg = LEVELS[selectedLevel] || LEVELS[1];
-        if (cfg.easyGuided) {
-          completeLevel1();
-          return;
+        if (dualLane) {
+          const bonus = Math.round(200 * combo * cfg.scoreMult);
+          score += bonus;
+          flux = Math.min(100, flux + 20);
+          popups.push({ x: cx, y: cy - maxRadius * 0.52, text: `LANE A +${bonus}`, color: "#ffe4a3", life: 0.9 });
+          playTone(520, 0.14, "triangle", 0.07, 740);
+          updatePuzzleUI();
+        } else {
+          const bonus = 250 * combo;
+          score += bonus;
+          flux = Math.min(100, flux + 30);
+          popups.push({ x: cx, y: cy - maxRadius * 0.52, text: `SEQ +${bonus}`, color: "#ffe4a3", life: 1.0 });
+          burstParticles(cx, cy - maxRadius * 0.72, "#ffe4a3", 14);
+          playTone(520, 0.16, "triangle", 0.08, 780);
+          if (cfg.easyGuided) {
+            completeLevel1();
+            return;
+          }
+          rollPuzzle();
         }
-        rollPuzzle();
       } else {
         playTone(440, 0.09, "sine", 0.06);
         updatePuzzleUI();

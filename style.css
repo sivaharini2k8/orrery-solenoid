@@ -245,7 +245,7 @@ body {
   transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   padding: 7px 14px;
   border-radius: 999px;
   background: rgba(10, 15, 28, 0.84);
@@ -254,6 +254,18 @@ body {
   backdrop-filter: blur(8px);
   z-index: 10;
   pointer-events: none;
+}
+
+.puzzle-lanes {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.puzzle-lane {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .puzzle-label {
