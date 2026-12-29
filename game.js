@@ -506,11 +506,21 @@
   startBtn.addEventListener("click", startGame);
   restartBtn.addEventListener("click", startGame);
   if (hudRestartBtn) hudRestartBtn.addEventListener("click", startGame);
+  let hintTimer = null;
   if (hintBtn) {
     hintBtn.addEventListener("click", () => {
       if (state !== "playing") return;
       ensureAudio();
       const expected = puzzleSeq[puzzleProgress];
+      const targetBtn = expected === 1 ? btnAttract : btnRepel;
+      btnAttract.classList.remove("hint-pulse");
+      btnRepel.classList.remove("hint-pulse");
+      targetBtn.classList.add("hint-pulse");
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => {
+        btnAttract.classList.remove("hint-pulse");
+        btnRepel.classList.remove("hint-pulse");
+      }, 2500);
       const msg = expected === 1 ? "HINT: PRESS S1 (KEY 1)" : "HINT: PRESS S3 (KEY 3)";
       popups.push({ x: cx, y: cy - maxRadius * 0.48, text: msg, color: "#ffe4a3", life: 1.4 });
       playTone(540, 0.12, "sine", 0.06, 680);
