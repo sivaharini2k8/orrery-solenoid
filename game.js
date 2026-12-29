@@ -22,6 +22,7 @@
   const scoreEl = document.getElementById("score-value");
   const bestEl = document.getElementById("best-value");
   const comboEl = document.getElementById("combo-value");
+  const timerEl = document.getElementById("timer-value");
   const fluxFillEl = document.getElementById("flux-fill");
   const balancePipEl = document.getElementById("balance-pip");
   const balanceStatusEl = document.getElementById("balance-status");
@@ -45,6 +46,7 @@
   const finalScoreEl = document.getElementById("final-score");
   const finalBestEl = document.getElementById("final-best");
   const finalWaveEl = document.getElementById("final-wave");
+  const finalTimeEl = document.getElementById("final-time");
 
   // Persistent best score
   const BEST_KEY = "orrery_solenoid_best_v1";
@@ -196,10 +198,18 @@
     return inner + (outer - inner) * norm;
   }
 
+  function formatTime(sec) {
+    const total = Math.max(0, Math.floor(sec));
+    const m = Math.floor(total / 60);
+    const s = total % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
   function updateHUD() {
     scoreEl.textContent = String(Math.floor(score));
     bestEl.textContent = String(Math.floor(bestScore));
     comboEl.textContent = `x${combo}`;
+    if (timerEl) timerEl.textContent = formatTime(elapsed);
     fluxFillEl.style.width = `${Math.min(100, Math.round(flux))}%`;
     fluxFillEl.classList.toggle("ready", flux >= 100);
     btnPulse.disabled = flux < 100;
@@ -357,6 +367,7 @@
     finalScoreEl.textContent = String(Math.floor(score));
     finalBestEl.textContent = String(Math.floor(bestScore));
     finalWaveEl.textContent = String(wave);
+    if (finalTimeEl) finalTimeEl.textContent = formatTime(elapsed);
     gameoverOverlay.classList.remove("hidden");
     puzzleBanner.classList.add("hidden");
     ingameInstructions.classList.add("hidden");
