@@ -437,6 +437,10 @@
 
   function showMenu() {
     state = "menu";
+    attractHeld = false;
+    repelHeld = false;
+    btnAttract.classList.remove("hint-pulse");
+    btnRepel.classList.remove("hint-pulse");
     startOverlay.classList.remove("hidden");
     howtoOverlay.classList.add("hidden");
     levelOverlay.classList.add("hidden");
@@ -642,7 +646,10 @@
     hintBtn.addEventListener("click", () => {
       if (state !== "playing") return;
       ensureAudio();
-      const expected = puzzleSeq[puzzleProgress];
+      const cfg = LEVELS[selectedLevel] || LEVELS[1];
+      const dualLane = cfg.lanes === 2;
+      const inLaneB = dualLane && puzzleProgress >= puzzleSeq.length;
+      const expected = inLaneB ? puzzleSeqB[puzzleProgressB] : puzzleSeq[puzzleProgress];
       const targetBtn = expected === 1 ? btnAttract : btnRepel;
       btnAttract.classList.remove("hint-pulse");
       btnRepel.classList.remove("hint-pulse");
@@ -652,7 +659,8 @@
         btnAttract.classList.remove("hint-pulse");
         btnRepel.classList.remove("hint-pulse");
       }, 2500);
-      const msg = expected === 1 ? "HINT: PRESS S1 (KEY 1)" : "HINT: PRESS S3 (KEY 3)";
+      const laneTag = dualLane ? (inLaneB ? "LANE B: " : "LANE A: ") : "";
+      const msg = expected === 1 ? `${laneTag}HINT: PRESS S1 (KEY 1)` : `${laneTag}HINT: PRESS S3 (KEY 3)`;
       popups.push({ x: cx, y: cy - maxRadius * 0.48, text: msg, color: "#ffe4a3", life: 1.4 });
       playTone(540, 0.12, "sine", 0.06, 680);
       updatePuzzleUI();
