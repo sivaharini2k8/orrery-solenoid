@@ -6,6 +6,7 @@
 
   // UI elements
   const hud = document.getElementById("hud");
+  const ingameInstructions = document.getElementById("ingame-instructions");
   const touchControls = document.getElementById("touch-controls");
   const startOverlay = document.getElementById("start-overlay");
   const howtoOverlay = document.getElementById("howto-overlay");
@@ -234,6 +235,7 @@
     levelOverlay.classList.add("hidden");
     gameoverOverlay.classList.add("hidden");
     hud.classList.add("hidden");
+    ingameInstructions.classList.add("hidden");
     touchControls.classList.add("hidden");
   }
 
@@ -278,6 +280,7 @@
     levelOverlay.classList.add("hidden");
     gameoverOverlay.classList.add("hidden");
     hud.classList.remove("hidden");
+    ingameInstructions.classList.remove("hidden");
     touchControls.classList.remove("hidden");
     playTone(260, 0.25, "triangle", 0.08, 520);
   }
@@ -292,6 +295,7 @@
     finalBestEl.textContent = String(Math.floor(bestScore));
     finalWaveEl.textContent = String(wave);
     gameoverOverlay.classList.remove("hidden");
+    ingameInstructions.classList.add("hidden");
     touchControls.classList.add("hidden");
     updateHUD();
     playTone(180, 0.45, "sawtooth", 0.09, 55);
