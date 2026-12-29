@@ -23,6 +23,8 @@
   const bestEl = document.getElementById("best-value");
   const comboEl = document.getElementById("combo-value");
   const fluxFillEl = document.getElementById("flux-fill");
+  const balancePipEl = document.getElementById("balance-pip");
+  const balanceStatusEl = document.getElementById("balance-status");
   const integrityPipsEl = document.getElementById("integrity-pips");
   const polarityBtn = document.getElementById("polarity-btn");
   const polarityLabel = document.getElementById("polarity-label");
@@ -1058,13 +1060,45 @@
       drawBrassMachineAndBeam.crystalX = 0;
       drawBrassMachineAndBeam.crystalVel = 0;
     }
-    // Spring-damped smooth motion along the beam
+    // Spring-damped smooth motion along the beam with safe end-stop bumpers
     const springForce = (targetSlide - drawBrassMachineAndBeam.crystalX) * 6.5;
     drawBrassMachineAndBeam.crystalVel = (drawBrassMachineAndBeam.crystalVel + springForce * 0.016) * 0.86;
-    drawBrassMachineAndBeam.crystalX = Math.max(
-      -maxSlide,
-      Math.min(maxSlide, drawBrassMachineAndBeam.crystalX + drawBrassMachineAndBeam.crystalVel)
-    );
+    drawBrassMachineAndBeam.crystalX += drawBrassMachineAndBeam.crystalVel;
+
+    // Prevent the crystal from falling off either end of the beam
+    let hitStop = false;
+    if (drawBrassMachineAndBeam.crystalX < -maxSlide) {
+      drawBrassMachineAndBeam.crystalX = -maxSlide;
+      drawBrassMachineAndBeam.crystalVel = Math.abs(drawBrassMachineAndBeam.crystalVel) * 0.35;
+      hitStop = true;
+    } else if (drawBrassMachineAndBeam.crystalX > maxSlide) {
+      drawBrassMachineAndBeam.crystalX = maxSlide;
+      drawBrassMachineAndBeam.crystalVel = -Math.abs(drawBrassMachineAndBeam.crystalVel) * 0.35;
+      hitStop = true;
+    }
+
+    // Update live Crystal Balance Indicator in HUD
+    if (balancePipEl && balanceStatusEl) {
+      const norm = drawBrassMachineAndBeam.crystalX / maxSlide; // -1..1
+      const pct = 50 + norm * 42;
+      balancePipEl.style.left = `${pct.toFixed(1)}%`;
+      if (hitStop) {
+        balanceStatusEl.textContent = "SAFE STOP";
+      } else if (Math.abs(norm) < 0.16) {
+        balanceStatusEl.textContent = "BALANCED";
+      } else {
+        balanceStatusEl.textContent = norm < 0 ? "LEFT" : "RIGHT";
+      }
+    }
+
+    // Brass safety end-stop bumpers on the balance beam
+    ctx.fillStyle = "#ffe4a3";
+    ctx.strokeStyle = "#5e3e1b";
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(-maxSlide - 10, -14, 6, 16);
+    ctx.strokeRect(-maxSlide - 10, -14, 6, 16);
+    ctx.fillRect(maxSlide + 4, -14, 6, 16);
+    ctx.strokeRect(maxSlide + 4, -14, 6, 16);
 
     const cxLocal = drawBrassMachineAndBeam.crystalX;
     const bob = Math.sin(elapsed * 3.0) * 2.5;
