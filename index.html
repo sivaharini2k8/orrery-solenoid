@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Orrery Solenoid</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas" aria-label="Orrery Solenoid 2D game canvas"></canvas>
+
+    <!-- HUD -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-group">
+        <div class="hud-card">
+          <span class="hud-label">SCORE</span>
+          <span id="score-value" class="hud-value">0</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">BEST</span>
+          <span id="best-value" class="hud-value">0</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">COMBO</span>
+          <span id="combo-value" class="hud-value accent">x1</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="flux-wrapper">
+          <span class="hud-label">FLUX PULSE <kbd>E</kbd></span>
+          <div class="flux-bar">
+            <div id="flux-fill" class="flux-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="hud-card">
+          <span class="hud-label">INTEGRITY</span>
+          <div id="integrity-pips" class="pips"></div>
+        </div>
+        <button id="polarity-btn" class="icon-btn" type="button" title="Toggle Polarity (Space / Shift)">
+          <span id="polarity-label">ATTRACT</span>
+        </button>
+        <button id="sound-btn" class="icon-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">
+          SFX: ON
+        </button>
+      </div>
+    </header>
+
+    <!-- Touch / quick controls bar (visible during play) -->
+    <div id="touch-controls" class="touch-controls hidden">
+      <button id="btn-attract" class="ctrl-btn attract" type="button">ATTRACT <kbd>SPACE</kbd></button>
+      <button id="btn-pulse" class="ctrl-btn pulse" type="button" disabled>PULSE <kbd>E</kbd></button>
+      <button id="btn-repel" class="ctrl-btn repel" type="button">REPEL <kbd>SHIFT</kbd></button>
+    </div>
+
+    <!-- Start Overlay -->
+    <section id="start-overlay" class="overlay">
+      <div class="panel">
+        <div class="eyebrow">PHASE 1 // CLOCKWORK ELECTROMAGNETICS</div>
+        <h1 class="title">ORRERY <span>SOLENOID</span></h1>
+        <p class="subtitle">
+          Shift your orbital sphere across the brass rings by energizing the central solenoid.
+          Harvest harmonic nodes, evade static anomalies, and unleash Flux Pulses.
+        </p>
+
+        <div class="controls-grid">
+          <div class="control-item"><kbd>SPACE</kbd> / <strong>Left Hold</strong><span>Pull inward</span></div>
+          <div class="control-item"><kbd>SHIFT</kbd> / <strong>Right Hold</strong><span>Push outward</span></div>
+          <div class="control-item"><kbd>E</kbd> / <strong>Pulse Btn</strong><span>Clear hazards at 100%</span></div>
+        </div>
+
+        <button id="start-btn" class="primary-btn" type="button">ENGAGE SOLENOID</button>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="gameover-overlay" class="overlay hidden">
+      <div class="panel">
+        <div class="eyebrow warn">COIL OVERLOAD</div>
+        <h2 class="title">ORBIT <span>LOST</span></h2>
+        <div class="stats-row">
+          <div class="stat">
+            <span class="hud-label">SCORE</span>
+            <span id="final-score" class="stat-value">0</span>
+          </div>
+          <div class="stat">
+            <span class="hud-label">BEST</span>
+            <span id="final-best" class="stat-value">0</span>
+          </div>
+          <div class="stat">
+            <span class="hud-label">WAVE</span>
+            <span id="final-wave" class="stat-value">1</span>
+          </div>
+        </div>
+        <button id="restart-btn" class="primary-btn" type="button">RE-ENERGIZE</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="./game.js"></script>
+</body>
+</html>

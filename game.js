@@ -1,0 +1,786 @@
+(() => {
+  "use strict";
+
+  const canvas = document.getElementById("game-canvas");
+  const ctx = canvas.getContext("2d");
+
+  // UI elements
+  const hud = document.getElementById("hud");
+  const touchControls = document.getElementById("touch-controls");
+  const startOverlay = document.getElementById("start-overlay");
+  const gameoverOverlay = document.getElementById("gameover-overlay");
+
+  const scoreEl = document.getElementById("score-value");
+  const bestEl = document.getElementById("best-value");
+  const comboEl = document.getElementById("combo-value");
+  const fluxFillEl = document.getElementById("flux-fill");
+  const integrityPipsEl = document.getElementById("integrity-pips");
+  const polarityBtn = document.getElementById("polarity-btn");
+  const polarityLabel = document.getElementById("polarity-label");
+  const soundBtn = document.getElementById("sound-btn");
+
+  const btnAttract = document.getElementById("btn-attract");
+  const btnRepel = document.getElementById("btn-repel");
+  const btnPulse = document.getElementById("btn-pulse");
+
+  const startBtn = document.getElementById("start-btn");
+  const restartBtn = document.getElementById("restart-btn");
+  const finalScoreEl = document.getElementById("final-score");
+  const finalBestEl = document.getElementById("final-best");
+  const finalWaveEl = document.getElementById("final-wave");
+
+  // Persistent best score
+  const BEST_KEY = "orrery_solenoid_best_v1";
+  let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
+
+  // Sound synthesis (Web Audio API, no external assets)
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playTone(freq, duration = 0.12, type = "sine", volume = 0.08, slideTo = null) {
+    if (!soundEnabled || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo !== null) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), now + duration);
+    }
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  // Canvas sizing
+  let width = 0;
+  let height = 0;
+  let cx = 0;
+  let cy = 0;
+  let maxRadius = 260;
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx = width / 2;
+    cy = height / 2;
+    maxRadius = Math.max(150, Math.min(width, height) * 0.42);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  // Stars background
+  const stars = Array.from({ length: 120 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 0.6 + Math.random() * 1.4,
+    phase: Math.random() * Math.PI * 2,
+    speed: 0.4 + Math.random() * 1.2,
+  }));
+
+  // Game State
+  const RING_COUNT = 4;
+  let ringRadii = [];
+  let state = "menu"; // "menu" | "playing" | "gameover"
+  let score = 0;
+  let combo = 1;
+  let comboTimer = 0;
+  let integrity = 3;
+  let maxIntegrity = 3;
+  let flux = 0;
+  let wave = 1;
+  let elapsed = 0;
+  let shake = 0;
+  let hitFlash = 0;
+  let pulseWave = null; // { r, maxR, alpha }
+
+  // Input state
+  let attractHeld = false;
+  let repelHeld = false;
+  let defaultPolarity = "attract"; // used for touch/toggle feedback
+
+  // Player orb
+  const player = {
+    angle: -Math.PI / 2,
+    radiusNorm: 0.56, // normalized between inner and outer ring
+    radialVel: 0,
+    angularSpeed: 1.55,
+    trail: [],
+    invuln: 0,
+  };
+
+  // Entities
+  let nodes = []; // harmonic collectibles
+  let hazards = []; // crimson static anomalies
+  let particles = [];
+  let popups = [];
+  let nodeSpawnTimer = 0;
+  let hazardSpawnTimer = 0;
+
+  function computeRingRadii() {
+    ringRadii = [];
+    const inner = maxRadius * 0.30;
+    const outer = maxRadius * 0.96;
+    for (let i = 0; i < RING_COUNT; i++) {
+      const t = i / (RING_COUNT - 1);
+      ringRadii.push(inner + (outer - inner) * t);
+    }
+  }
+
+  function getRadiusFromNorm(norm) {
+    const inner = maxRadius * 0.30;
+    const outer = maxRadius * 0.96;
+    return inner + (outer - inner) * norm;
+  }
+
+  function updateHUD() {
+    scoreEl.textContent = String(Math.floor(score));
+    bestEl.textContent = String(Math.floor(bestScore));
+    comboEl.textContent = `x${combo}`;
+    fluxFillEl.style.width = `${Math.min(100, Math.round(flux))}%`;
+    fluxFillEl.classList.toggle("ready", flux >= 100);
+    btnPulse.disabled = flux < 100;
+
+    integrityPipsEl.innerHTML = "";
+    for (let i = 0; i < maxIntegrity; i++) {
+      const pip = document.createElement("span");
+      pip.className = i < integrity ? "pip" : "pip lost";
+      integrityPipsEl.appendChild(pip);
+    }
+
+    btnAttract.classList.toggle("active", attractHeld);
+    btnRepel.classList.toggle("active", repelHeld);
+    polarityLabel.textContent = repelHeld ? "REPEL" : "ATTRACT";
+  }
+
+  function resetGame() {
+    score = 0;
+    combo = 1;
+    comboTimer = 0;
+    integrity = maxIntegrity;
+    flux = 0;
+    wave = 1;
+    elapsed = 0;
+    shake = 0;
+    hitFlash = 0;
+    pulseWave = null;
+
+    player.angle = -Math.PI / 2;
+    player.radiusNorm = 0.55;
+    player.radialVel = 0;
+    player.angularSpeed = 1.55;
+    player.trail = [];
+    player.invuln = 0;
+
+    nodes = [];
+    hazards = [];
+    particles = [];
+    popups = [];
+    nodeSpawnTimer = 0.4;
+    hazardSpawnTimer = 1.8;
+
+    spawnNode();
+    spawnNode();
+    updateHUD();
+  }
+
+  function startGame() {
+    ensureAudio();
+    resetGame();
+    state = "playing";
+    startOverlay.classList.add("hidden");
+    gameoverOverlay.classList.add("hidden");
+    hud.classList.remove("hidden");
+    touchControls.classList.remove("hidden");
+    playTone(260, 0.25, "triangle", 0.08, 520);
+  }
+
+  function endGame() {
+    state = "gameover";
+    if (score > bestScore) {
+      bestScore = Math.floor(score);
+      localStorage.setItem(BEST_KEY, String(bestScore));
+    }
+    finalScoreEl.textContent = String(Math.floor(score));
+    finalBestEl.textContent = String(Math.floor(bestScore));
+    finalWaveEl.textContent = String(wave);
+    gameoverOverlay.classList.remove("hidden");
+    touchControls.classList.add("hidden");
+    updateHUD();
+    playTone(180, 0.45, "sawtooth", 0.09, 55);
+  }
+
+  function triggerPulse() {
+    if (state !== "playing" || flux < 100) return;
+    flux = 0;
+    pulseWave = { r: 24, maxR: maxRadius * 1.15, alpha: 1 };
+    shake = Math.max(shake, 10);
+
+    const cleared = hazards.length;
+    for (const h of hazards) {
+      const hr = getRadiusFromNorm(h.radiusNorm);
+      const hx = cx + Math.cos(h.angle) * hr;
+      const hy = cy + Math.sin(h.angle) * hr;
+      burstParticles(hx, hy, "#38e8ff", 10);
+    }
+    hazards = [];
+    const bonus = cleared * 75 * combo;
+    if (bonus > 0) {
+      score += bonus;
+      popups.push({ x: cx, y: cy - 42, text: `PULSE +${bonus}`, color: "#a6ffcb", life: 1.1 });
+    } else {
+      popups.push({ x: cx, y: cy - 42, text: "FLUX PULSE!", color: "#a6ffcb", life: 1.0 });
+    }
+    playTone(320, 0.35, "sine", 0.1, 880);
+    updateHUD();
+  }
+
+  function spawnNode() {
+    const ringIdx = Math.floor(Math.random() * RING_COUNT);
+    const radiusNorm = ringIdx / (RING_COUNT - 1);
+    const angle = Math.random() * Math.PI * 2;
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    nodes.push({
+      radiusNorm,
+      angle,
+      speed: dir * (0.28 + Math.random() * 0.25 + wave * 0.03),
+      pulse: Math.random() * Math.PI * 2,
+      life: 14,
+      value: 100 + ringIdx * 20,
+    });
+  }
+
+  function spawnHazard() {
+    const ringIdx = Math.floor(Math.random() * RING_COUNT);
+    const radiusNorm = ringIdx / (RING_COUNT - 1);
+    // Spawn away from player angle
+    const angle = player.angle + Math.PI * (0.65 + Math.random() * 0.7);
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    hazards.push({
+      radiusNorm,
+      angle,
+      speed: dir * (0.55 + Math.random() * 0.45 + wave * 0.08),
+      pulse: Math.random() * Math.PI * 2,
+      life: 12,
+    });
+  }
+
+  function burstParticles(x, y, color, count = 12) {
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+      const sp = 55 + Math.random() * 140;
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        r: 2 + Math.random() * 2.5,
+        color,
+        life: 0.45 + Math.random() * 0.35,
+        maxLife: 0.8,
+      });
+    }
+  }
+
+  // Input listeners
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Space") {
+      e.preventDefault();
+      if (state === "menu") startGame();
+      else attractHeld = true;
+    } else if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
+      repelHeld = true;
+    } else if (e.code === "KeyE") {
+      triggerPulse();
+    } else if (e.code === "Enter" && state === "gameover") {
+      startGame();
+    }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    if (e.code === "Space") attractHeld = false;
+    else if (e.code === "ShiftLeft" || e.code === "ShiftRight") repelHeld = false;
+  });
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (state !== "playing") return;
+    ensureAudio();
+    if (e.button === 2) {
+      repelHeld = true;
+    } else {
+      if (defaultPolarity === "repel") repelHeld = true;
+      else attractHeld = true;
+    }
+  });
+
+  window.addEventListener("pointerup", () => {
+    attractHeld = false;
+    repelHeld = false;
+  });
+
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  // Buttons
+  startBtn.addEventListener("click", startGame);
+  restartBtn.addEventListener("click", startGame);
+  btnPulse.addEventListener("click", triggerPulse);
+
+  polarityBtn.addEventListener("click", () => {
+    defaultPolarity = defaultPolarity === "attract" ? "repel" : "attract";
+    polarityLabel.textContent = defaultPolarity.toUpperCase();
+  });
+
+  soundBtn.addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = `SFX: ${soundEnabled ? "ON" : "OFF"}`;
+    if (soundEnabled) {
+      ensureAudio();
+      playTone(440, 0.08, "sine", 0.06);
+    }
+  });
+
+  function bindHoldButton(btn, onChange) {
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      ensureAudio();
+      onChange(true);
+    });
+    const release = () => onChange(false);
+    btn.addEventListener("pointerup", release);
+    btn.addEventListener("pointerleave", release);
+    btn.addEventListener("pointercancel", release);
+  }
+  bindHoldButton(btnAttract, (v) => { attractHeld = v; });
+  bindHoldButton(btnRepel, (v) => { repelHeld = v; });
+
+  // Update loop
+  function update(dt) {
+    elapsed += dt;
+    computeRingRadii();
+
+    if (state !== "playing") {
+      // Gentle idle animation in menu/gameover
+      player.angle += dt * 0.55;
+      return;
+    }
+
+    // Wave progression
+    wave = 1 + Math.floor(elapsed / 18);
+
+    // Solenoid magnetic force
+    let force = 0;
+    if (attractHeld && !repelHeld) force = -2.25;
+    else if (repelHeld && !attractHeld) force = 2.25;
+
+    player.radialVel += force * dt;
+    player.radialVel *= Math.pow(0.06, dt); // smooth magnetic damping
+    player.radiusNorm += player.radialVel * dt;
+
+    if (player.radiusNorm < 0) {
+      player.radiusNorm = 0;
+      player.radialVel = Math.max(0, player.radialVel);
+    } else if (player.radiusNorm > 1) {
+      player.radiusNorm = 1;
+      player.radialVel = Math.min(0, player.radialVel);
+    }
+
+    // Angular velocity: faster on inner rings (conservation of angular momentum feel!)
+    const speedFactor = 1.65 - player.radiusNorm * 0.65;
+    player.angularSpeed = (1.35 + wave * 0.06) * speedFactor;
+    player.angle += player.angularSpeed * dt;
+
+    const pr = getRadiusFromNorm(player.radiusNorm);
+    const px = cx + Math.cos(player.angle) * pr;
+    const py = cy + Math.sin(player.angle) * pr;
+
+    // Trail
+    player.trail.push({ x: px, y: py, alpha: 0.75 });
+    if (player.trail.length > 18) player.trail.shift();
+    for (const t of player.trail) t.alpha *= 0.92;
+
+    if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+    if (shake > 0) shake = Math.max(0, shake - dt * 28);
+    if (hitFlash > 0) hitFlash = Math.max(0, hitFlash - dt * 3);
+
+    if (comboTimer > 0) {
+      comboTimer -= dt;
+      if (comboTimer <= 0) combo = 1;
+    }
+
+    // Pulse wave
+    if (pulseWave) {
+      pulseWave.r += maxRadius * 2.1 * dt;
+      pulseWave.alpha = 1 - pulseWave.r / pulseWave.maxR;
+      if (pulseWave.alpha <= 0) pulseWave = null;
+    }
+
+    // Spawners
+    nodeSpawnTimer -= dt;
+    if (nodeSpawnTimer <= 0 && nodes.length < 5) {
+      spawnNode();
+      nodeSpawnTimer = Math.max(1.2, 2.5 - wave * 0.1);
+    }
+
+    hazardSpawnTimer -= dt;
+    if (hazardSpawnTimer <= 0 && hazards.length < 3 + Math.min(5, wave)) {
+      spawnHazard();
+      hazardSpawnTimer = Math.max(1.3, 3.0 - wave * 0.18);
+    }
+
+    // Nodes
+    for (let i = nodes.length - 1; i >= 0; i--) {
+      const n = nodes[i];
+      n.angle += n.speed * dt;
+      n.pulse += dt * 4.5;
+      n.life -= dt;
+      const nr = getRadiusFromNorm(n.radiusNorm);
+      const nx = cx + Math.cos(n.angle) * nr;
+      const ny = cy + Math.sin(n.angle) * nr;
+
+      const dist = Math.hypot(px - nx, py - ny);
+      if (dist < 26) {
+        const gained = n.value * combo;
+        score += gained;
+        flux = Math.min(100, flux + 22);
+        combo = Math.min(8, combo + 1);
+        comboTimer = 4.2;
+        if (score > bestScore) {
+          bestScore = Math.floor(score);
+          localStorage.setItem(BEST_KEY, String(bestScore));
+        }
+        burstParticles(nx, ny, "#38e8ff", 14);
+        popups.push({ x: nx, y: ny - 14, text: `+${gained}`, color: "#38e8ff", life: 0.9 });
+        playTone(440 + combo * 55, 0.14, "sine", 0.08, 660 + combo * 65);
+        nodes.splice(i, 1);
+        continue;
+      }
+      if (n.life <= 0) nodes.splice(i, 1);
+    }
+
+    // Hazards
+    for (let i = hazards.length - 1; i >= 0; i--) {
+      const h = hazards[i];
+      h.angle += h.speed * dt;
+      h.pulse += dt * 6.5;
+      h.life -= dt;
+      const hr = getRadiusFromNorm(h.radiusNorm);
+      const hx = cx + Math.cos(h.angle) * hr;
+      const hy = cy + Math.sin(h.angle) * hr;
+
+      const dist = Math.hypot(px - hx, py - hy);
+      if (dist < 23 && player.invuln <= 0) {
+        integrity -= 1;
+        combo = 1;
+        comboTimer = 0;
+        player.invuln = 1.6;
+        shake = 12;
+        hitFlash = 0.85;
+        burstParticles(hx, hy, "#ff4757", 18);
+        popups.push({ x: px, y: py - 18, text: "SHIELD HIT", color: "#ff4757", life: 0.9 });
+        playTone(150, 0.28, "sawtooth", 0.09, 65);
+        hazards.splice(i, 1);
+        if (integrity <= 0) {
+          endGame();
+          return;
+        }
+        continue;
+      }
+      if (h.life <= 0) hazards.splice(i, 1);
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.94;
+      p.vy *= 0.94;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    // Popups
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const pop = popups[i];
+      pop.y -= 34 * dt;
+      pop.life -= dt;
+      if (pop.life <= 0) popups.splice(i, 1);
+    }
+
+    // Subtle passive score for surviving
+    score += dt * 4 * wave;
+    updateHUD();
+  }
+
+  // Draw helpers
+  function drawStars() {
+    for (const s of stars) {
+      const twinkle = 0.4 + 0.6 * Math.abs(Math.sin(elapsed * s.speed + s.phase));
+      ctx.fillStyle = `rgba(243, 239, 230, ${twinkle * 0.45})`;
+      ctx.beginPath();
+      ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawOrreryRings() {
+    // Outer brass compass tick marks
+    const tickR = maxRadius * 1.03;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(elapsed * 0.03);
+    for (let i = 0; i < 48; i++) {
+      const a = (i / 48) * Math.PI * 2;
+      const major = i % 4 === 0;
+      const len = major ? 12 : 5;
+      ctx.strokeStyle = major ? "rgba(212, 163, 89, 0.42)" : "rgba(212, 163, 89, 0.16)";
+      ctx.lineWidth = major ? 1.5 : 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * tickR, Math.sin(a) * tickR);
+      ctx.lineTo(Math.cos(a) * (tickR + len), Math.sin(a) * (tickR + len));
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Concentric orbital rings
+    ringRadii.forEach((r, idx) => {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = idx % 2 === 0 ? "rgba(212, 163, 89, 0.30)" : "rgba(212, 163, 89, 0.18)";
+      ctx.lineWidth = idx === 0 || idx === ringRadii.length - 1 ? 1.6 : 1.1;
+      ctx.stroke();
+    });
+  }
+
+  function drawSolenoidCore() {
+    const coreR = Math.max(24, maxRadius * 0.13);
+    const activeAttract = attractHeld && !repelHeld;
+    const activeRepel = repelHeld && !attractHeld;
+
+    // Magnetic field glow
+    let glowColor = "rgba(212, 163, 89, 0.22)";
+    if (activeAttract) glowColor = "rgba(56, 232, 255, 0.42)";
+    else if (activeRepel) glowColor = "rgba(255, 95, 162, 0.42)";
+
+    const grad = ctx.createRadialGradient(cx, cy, coreR * 0.2, cx, cy, coreR * 2.9);
+    grad.addColorStop(0, glowColor);
+    grad.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, coreR * 2.9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Animated magnetic field arcs when energized
+    if (activeAttract || activeRepel) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(elapsed * (activeAttract ? -1.8 : 1.8));
+      ctx.strokeStyle = activeAttract ? "rgba(56, 232, 255, 0.55)" : "rgba(255, 95, 162, 0.55)";
+      ctx.lineWidth = 1.6;
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath();
+        const startA = (i * Math.PI) / 3;
+        ctx.arc(0, 0, coreR + 18 + Math.sin(elapsed * 8 + i) * 6, startA, startA + 0.6);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Copper coil windings
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
+    ctx.fillStyle = "#1a1f2e";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = activeAttract ? "#38e8ff" : activeRepel ? "#ff5fa2" : "#d4a359";
+    ctx.stroke();
+
+    // Horizontal coil bands
+    ctx.clip();
+    for (let y = -coreR; y <= coreR; y += 7) {
+      ctx.fillStyle = (Math.floor(y / 7) % 2 === 0) ? "#c86d44" : "#8c4627";
+      ctx.fillRect(cx - coreR, cy + y - 2, coreR * 2, 4);
+    }
+    ctx.restore();
+
+    // Inner bright core
+    ctx.beginPath();
+    ctx.arc(cx, cy, coreR * 0.34, 0, Math.PI * 2);
+    ctx.fillStyle = activeAttract ? "#38e8ff" : activeRepel ? "#ff5fa2" : "#f5d393";
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowBlur = 18;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  function draw() {
+    ctx.save();
+    if (shake > 0) {
+      const sx = (Math.random() - 0.5) * shake;
+      const sy = (Math.random() - 0.5) * shake;
+      ctx.translate(sx, sy);
+    }
+
+    // Background clear
+    ctx.clearRect(-20, -20, width + 40, height + 40);
+    drawStars();
+    drawOrreryRings();
+
+    // Pulse wave
+    if (pulseWave) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, pulseWave.r, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(166, 255, 203, ${pulseWave.alpha * 0.85})`;
+      ctx.lineWidth = 5;
+      ctx.stroke();
+    }
+
+    drawSolenoidCore();
+
+    // Harmonic nodes
+    for (const n of nodes) {
+      const nr = getRadiusFromNorm(n.radiusNorm);
+      const nx = cx + Math.cos(n.angle) * nr;
+      const ny = cy + Math.sin(n.angle) * nr;
+      const s = 8 + Math.sin(n.pulse) * 2.2;
+
+      ctx.save();
+      ctx.translate(nx, ny);
+      ctx.rotate(n.pulse * 0.4);
+      ctx.shadowColor = "#38e8ff";
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = "#38e8ff";
+      ctx.beginPath();
+      ctx.moveTo(0, -s);
+      ctx.lineTo(s, 0);
+      ctx.lineTo(0, s);
+      ctx.lineTo(-s, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#e8fdff";
+      ctx.beginPath();
+      ctx.arc(0, 0, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Hazards
+    for (const h of hazards) {
+      const hr = getRadiusFromNorm(h.radiusNorm);
+      const hx = cx + Math.cos(h.angle) * hr;
+      const hy = cy + Math.sin(h.angle) * hr;
+      const r = 10 + Math.sin(h.pulse) * 1.8;
+
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.shadowColor = "#ff4757";
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = "#ff4757";
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#ffd1d6";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.6, 0);
+      ctx.lineTo(r * 0.6, 0);
+      ctx.moveTo(0, -r * 0.6);
+      ctx.lineTo(0, r * 0.6);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Player trail
+    for (let i = 0; i < player.trail.length; i++) {
+      const t = player.trail[i];
+      const frac = i / player.trail.length;
+      ctx.fillStyle = `rgba(245, 211, 147, ${t.alpha * frac * 0.45})`;
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, 4 + frac * 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Player orb
+    const pr = getRadiusFromNorm(player.radiusNorm);
+    const px = cx + Math.cos(player.angle) * pr;
+    const py = cy + Math.sin(player.angle) * pr;
+
+    if (!(player.invuln > 0 && Math.floor(elapsed * 16) % 2 === 0)) {
+      ctx.save();
+      ctx.shadowColor = "#f5d393";
+      ctx.shadowBlur = 20;
+      const pGrad = ctx.createRadialGradient(px - 3, py - 3, 2, px, py, 13);
+      pGrad.addColorStop(0, "#ffffff");
+      pGrad.addColorStop(0.5, "#f5d393");
+      pGrad.addColorStop(1, "#c86d44");
+      ctx.fillStyle = pGrad;
+      ctx.beginPath();
+      ctx.arc(px, py, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Particles
+    for (const p of particles) {
+      const a = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = a;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Popups
+    ctx.textAlign = "center";
+    ctx.font = "700 14px 'Segoe UI', system-ui, sans-serif";
+    for (const pop of popups) {
+      ctx.globalAlpha = Math.max(0, pop.life);
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, pop.x, pop.y);
+    }
+    ctx.globalAlpha = 1;
+
+    // Hit flash
+    if (hitFlash > 0) {
+      ctx.fillStyle = `rgba(255, 71, 87, ${hitFlash * 0.22})`;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    ctx.restore();
+  }
+
+  // Main loop
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  // Initialize
+  computeRingRadii();
+  bestEl.textContent = String(bestScore);
+  updateHUD();
+  requestAnimationFrame(loop);
+})();
