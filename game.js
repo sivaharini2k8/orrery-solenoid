@@ -375,13 +375,18 @@
 
   // Input listeners
   window.addEventListener("keydown", (e) => {
-    if (e.code === "Space") {
+    if (e.code === "Space" || e.code === "Digit1" || e.code === "Numpad1") {
       e.preventDefault();
       if (state === "menu") startGame();
-      else attractHeld = true;
-    } else if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
+      else {
+        ensureAudio();
+        attractHeld = true;
+      }
+    } else if (e.code === "ShiftLeft" || e.code === "ShiftRight" || e.code === "Digit3" || e.code === "Numpad3") {
+      ensureAudio();
       repelHeld = true;
-    } else if (e.code === "KeyE") {
+    } else if (e.code === "KeyE" || e.code === "Digit2" || e.code === "Numpad2") {
+      ensureAudio();
       triggerPulse();
     } else if (e.code === "Enter" && state === "gameover") {
       startGame();
@@ -389,8 +394,8 @@
   });
 
   window.addEventListener("keyup", (e) => {
-    if (e.code === "Space") attractHeld = false;
-    else if (e.code === "ShiftLeft" || e.code === "ShiftRight") repelHeld = false;
+    if (e.code === "Space" || e.code === "Digit1" || e.code === "Numpad1") attractHeld = false;
+    else if (e.code === "ShiftLeft" || e.code === "ShiftRight" || e.code === "Digit3" || e.code === "Numpad3") repelHeld = false;
   });
 
   canvas.addEventListener("pointerdown", (e) => {
