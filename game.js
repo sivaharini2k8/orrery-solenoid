@@ -19,11 +19,16 @@
   const selectedLevelLabel = document.getElementById("selected-level-label");
   const levelCards = Array.from(document.querySelectorAll(".level-card"));
 
+  const levelEl = document.getElementById("level-value");
   const scoreEl = document.getElementById("score-value");
   const bestEl = document.getElementById("best-value");
   const comboEl = document.getElementById("combo-value");
   const timerEl = document.getElementById("timer-value");
   const fluxFillEl = document.getElementById("flux-fill");
+  const progressFillEl = document.getElementById("progress-fill");
+  const progressPctEl = document.getElementById("progress-pct");
+  const hintBtn = document.getElementById("hint-btn");
+  const hudRestartBtn = document.getElementById("hud-restart-btn");
   const balancePipEl = document.getElementById("balance-pip");
   const balanceStatusEl = document.getElementById("balance-status");
   const integrityPipsEl = document.getElementById("integrity-pips");
@@ -206,10 +211,14 @@
   }
 
   function updateHUD() {
+    if (levelEl) levelEl.textContent = ["I", "II", "III", "IV"][selectedLevel - 1] || String(selectedLevel);
     scoreEl.textContent = String(Math.floor(score));
     bestEl.textContent = String(Math.floor(bestScore));
     comboEl.textContent = `x${combo}`;
     if (timerEl) timerEl.textContent = formatTime(elapsed);
+    const waveProg = Math.min(100, Math.round(((elapsed % 18) / 18) * 100));
+    if (progressFillEl) progressFillEl.style.width = `${waveProg}%`;
+    if (progressPctEl) progressPctEl.textContent = `${waveProg}%`;
     fluxFillEl.style.width = `${Math.min(100, Math.round(flux))}%`;
     fluxFillEl.classList.toggle("ready", flux >= 100);
     btnPulse.disabled = flux < 100;
@@ -496,6 +505,18 @@
   // Buttons
   startBtn.addEventListener("click", startGame);
   restartBtn.addEventListener("click", startGame);
+  if (hudRestartBtn) hudRestartBtn.addEventListener("click", startGame);
+  if (hintBtn) {
+    hintBtn.addEventListener("click", () => {
+      if (state !== "playing") return;
+      ensureAudio();
+      const expected = puzzleSeq[puzzleProgress];
+      const msg = expected === 1 ? "HINT: PRESS S1 (KEY 1)" : "HINT: PRESS S3 (KEY 3)";
+      popups.push({ x: cx, y: cy - maxRadius * 0.48, text: msg, color: "#ffe4a3", life: 1.4 });
+      playTone(540, 0.12, "sine", 0.06, 680);
+      updatePuzzleUI();
+    });
+  }
   menuBtn.addEventListener("click", showMenu);
   howtoBtn.addEventListener("click", () => {
     startOverlay.classList.add("hidden");

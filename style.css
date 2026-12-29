@@ -140,6 +140,15 @@ body {
   box-shadow: 0 0 16px var(--cyan);
 }
 
+.progress-wrapper {
+  min-width: 145px;
+}
+
+.progress-fill {
+  background: linear-gradient(90deg, #ffe4a3, #a6ffcb);
+  box-shadow: 0 0 12px rgba(166, 255, 203, 0.55);
+}
+
 .balance-wrapper {
   min-width: 155px;
 }

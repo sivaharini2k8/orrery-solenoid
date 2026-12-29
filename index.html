@@ -14,6 +14,10 @@
     <header id="hud" class="hud hidden">
       <div class="hud-group">
         <div class="hud-card">
+          <span class="hud-label">LEVEL</span>
+          <span id="level-value" class="hud-value accent">I</span>
+        </div>
+        <div class="hud-card">
           <span class="hud-label">SCORE</span>
           <span id="score-value" class="hud-value">0</span>
         </div>
@@ -45,6 +49,12 @@
             <div id="balance-pip" class="balance-pip"></div>
           </div>
         </div>
+        <div class="flux-wrapper progress-wrapper">
+          <span class="hud-label">PROGRESS <span id="progress-pct" class="balance-status">0%</span></span>
+          <div class="flux-bar">
+            <div id="progress-fill" class="flux-fill progress-fill"></div>
+          </div>
+        </div>
       </div>
 
       <div class="hud-group hud-right">
@@ -54,6 +64,12 @@
         </div>
         <button id="polarity-btn" class="icon-btn" type="button" title="Toggle Polarity (Space / Shift)">
           <span id="polarity-label">ATTRACT</span>
+        </button>
+        <button id="hint-btn" class="icon-btn" type="button" title="Show Sequence Hint">
+          HINT
+        </button>
+        <button id="hud-restart-btn" class="icon-btn" type="button" title="Restart Level">
+          RESTART
         </button>
         <button id="sound-btn" class="icon-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">
           SFX: ON
