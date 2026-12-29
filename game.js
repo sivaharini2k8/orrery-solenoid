@@ -970,16 +970,44 @@
     ctx.strokeStyle = "#5e3e1b";
     ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.restore();
 
-    // --- Levitating Harmonic Crystal above fulcrum ---
-    const bob = Math.sin(elapsed * 2.8) * 5;
-    const cryX = cx;
-    const cryY = pivotY - 38 + bob;
+    // --- Smoothly Sliding Harmonic Crystal on the Balance Beam ---
+    const maxSlide = beamHalf * 0.76;
+    const targetSlide = attractHeld && !repelHeld
+      ? -maxSlide
+      : repelHeld && !attractHeld
+      ? maxSlide
+      : Math.sin(elapsed * 0.9) * (maxSlide * 0.28);
+
+    if (typeof drawBrassMachineAndBeam.crystalX !== "number") {
+      drawBrassMachineAndBeam.crystalX = 0;
+      drawBrassMachineAndBeam.crystalVel = 0;
+    }
+    // Spring-damped smooth motion along the beam
+    const springForce = (targetSlide - drawBrassMachineAndBeam.crystalX) * 6.5;
+    drawBrassMachineAndBeam.crystalVel = (drawBrassMachineAndBeam.crystalVel + springForce * 0.016) * 0.86;
+    drawBrassMachineAndBeam.crystalX = Math.max(
+      -maxSlide,
+      Math.min(maxSlide, drawBrassMachineAndBeam.crystalX + drawBrassMachineAndBeam.crystalVel)
+    );
+
+    const cxLocal = drawBrassMachineAndBeam.crystalX;
+    const bob = Math.sin(elapsed * 3.0) * 2.5;
+    const cryY = -20 + bob;
     const cryColor = attractHeld && !repelHeld ? "#38e8ff" : repelHeld && !attractHeld ? "#ff5fa2" : "#7bf5ff";
 
-    ctx.save();
-    ctx.translate(cryX, cryY);
+    // Soft glow on the beam directly beneath the crystal
+    const railGlow = ctx.createRadialGradient(cxLocal, 0, 1, cxLocal, 0, 26);
+    railGlow.addColorStop(0, cryColor);
+    railGlow.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = railGlow;
+    ctx.globalAlpha = 0.5;
+    ctx.beginPath();
+    ctx.arc(cxLocal, 0, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    ctx.translate(cxLocal, cryY);
     ctx.shadowColor = cryColor;
     ctx.shadowBlur = 22;
 
