@@ -98,6 +98,30 @@
     osc.stop(now + duration);
   }
 
+  let lastCrystalSoundTime = 0;
+
+  function playClickSound() {
+    ensureAudio();
+    playTone(320, 0.055, "triangle", 0.055, 220);
+  }
+
+  function playCrystalMoveSound(vel) {
+    const now = performance.now();
+    if (!soundEnabled || !audioCtx || now - lastCrystalSoundTime < 220) return;
+    const speed = Math.abs(vel);
+    if (speed < 1.1) return;
+    lastCrystalSoundTime = now;
+    const freq = 520 + Math.min(340, speed * 90);
+    playTone(freq, 0.08, "sine", 0.025, freq + 120);
+  }
+
+  function playWinSound() {
+    ensureAudio();
+    playTone(523.25, 0.16, "triangle", 0.08, 523.25); // C5
+    setTimeout(() => playTone(659.25, 0.16, "triangle", 0.08, 659.25), 110); // E5
+    setTimeout(() => playTone(783.99, 0.28, "sine", 0.09, 1046.5), 220); // G5 -> C6
+  }
+
   // Canvas sizing
   let width = 0;
   let height = 0;
@@ -341,8 +365,7 @@
     puzzleBanner.classList.add("hidden");
     ingameInstructions.classList.add("hidden");
     touchControls.classList.add("hidden");
-    playTone(520, 0.18, "triangle", 0.08, 780);
-    setTimeout(() => playTone(660, 0.28, "sine", 0.08, 990), 140);
+    playWinSound();
     updateHUD();
   }
 
@@ -361,7 +384,7 @@
           flux = Math.min(100, flux + 40);
           popups.push({ x: cx, y: cy - maxRadius * 0.52, text: `DUAL LANE +${bonus}`, color: "#a6ffcb", life: 1.1 });
           burstParticles(cx, cy - maxRadius * 0.72, "#a6ffcb", 18);
-          playTone(580, 0.18, "triangle", 0.09, 880);
+          playWinSound();
           rollPuzzle();
         } else {
           playTone(480, 0.09, "sine", 0.06);
@@ -610,9 +633,9 @@
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
   // Buttons
-  startBtn.addEventListener("click", startGame);
-  restartBtn.addEventListener("click", startGame);
-  if (hudRestartBtn) hudRestartBtn.addEventListener("click", startGame);
+  startBtn.addEventListener("click", () => { playClickSound(); startGame(); });
+  restartBtn.addEventListener("click", () => { playClickSound(); startGame(); });
+  if (hudRestartBtn) hudRestartBtn.addEventListener("click", () => { playClickSound(); startGame(); });
   let hintTimer = null;
   if (hintBtn) {
     hintBtn.addEventListener("click", () => {
@@ -674,17 +697,17 @@
 
   soundBtn.addEventListener("click", () => {
     soundEnabled = !soundEnabled;
-    soundBtn.textContent = `SFX: ${soundEnabled ? "ON" : "OFF"}`;
+    soundBtn.textContent = soundEnabled ? "SFX: ON" : "MUTED";
     if (soundEnabled) {
       ensureAudio();
-      playTone(440, 0.08, "sine", 0.06);
+      playClickSound();
     }
   });
 
   function bindHoldButton(btn, onChange) {
     btn.addEventListener("pointerdown", (e) => {
       e.preventDefault();
-      ensureAudio();
+      playClickSound();
       onChange(true);
     });
     const release = () => onChange(false);
@@ -1223,6 +1246,7 @@
     const springForce = (targetSlide - drawBrassMachineAndBeam.crystalX) * 6.5;
     drawBrassMachineAndBeam.crystalVel = (drawBrassMachineAndBeam.crystalVel + springForce * 0.016) * 0.86;
     drawBrassMachineAndBeam.crystalX += drawBrassMachineAndBeam.crystalVel;
+    if (state === "playing") playCrystalMoveSound(drawBrassMachineAndBeam.crystalVel);
 
     // Prevent the crystal from falling off either end of the beam
     let hitStop = false;
