@@ -247,7 +247,7 @@
   // Level definitions
   const LEVELS = {
     1: { label: "I. Brass Ignition", speedMult: 0.85, hazardRate: 1.25, scoreMult: 1.0, startWave: 1, easyGuided: true, lanes: 1 },
-    2: { label: "II. Harmonic Drift", speedMult: 1.24, hazardRate: 0.78, scoreMult: 1.35, startWave: 2, easyGuided: false, lanes: 2 },
+    2: { label: "II. Harmonic Drift", speedMult: 1.24, hazardRate: 0.78, scoreMult: 1.35, startWave: 2, easyGuided: false, lanes: 2, simpleSeq: true },
     3: { label: "III. Coil Tempest", speedMult: 1.32, hazardRate: 0.72, scoreMult: 1.5, startWave: 3, easyGuided: false, lanes: 2 },
     4: { label: "IV. Sovereign Core", speedMult: 1.48, hazardRate: 0.6, scoreMult: 2.0, startWave: 4, easyGuided: false, lanes: 2 },
   };
@@ -270,8 +270,8 @@
 
   function rollPuzzle() {
     const cfg = LEVELS[selectedLevel] || LEVELS[1];
-    if (cfg.easyGuided) {
-      // Easy Level 1 always uses the clear two-step S1 -> S3 sequence
+    if (cfg.easyGuided || cfg.simpleSeq) {
+      // Simple guided sequences: Level 1 (S1 -> S3), Level 2 (Lane A: S1 -> S3, Lane B: S3 -> S1)
       puzzleSeq = [1, 3];
       puzzleSeqB = [3, 1];
     } else {
@@ -1206,11 +1206,14 @@
 
     // --- Smoothly Sliding Harmonic Crystal on the Balance Beam ---
     const maxSlide = beamHalf * 0.76;
+    const cfg = LEVELS[selectedLevel] || LEVELS[1];
+    const dualLane = cfg.lanes === 2 && state === "playing";
+    const laneBias = dualLane ? (puzzleProgress >= puzzleSeq.length ? maxSlide * 0.35 : -maxSlide * 0.35) : 0;
     const targetSlide = attractHeld && !repelHeld
       ? -maxSlide
       : repelHeld && !attractHeld
       ? maxSlide
-      : Math.sin(elapsed * 0.9) * (maxSlide * 0.28);
+      : laneBias + Math.sin(elapsed * (dualLane ? 1.6 : 0.9)) * (maxSlide * 0.24);
 
     if (typeof drawBrassMachineAndBeam.crystalX !== "number") {
       drawBrassMachineAndBeam.crystalX = 0;
