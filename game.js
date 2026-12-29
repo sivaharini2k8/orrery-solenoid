@@ -237,10 +237,10 @@
 
   // Level definitions
   const LEVELS = {
-    1: { label: "I. Brass Ignition", speedMult: 1.0, hazardRate: 1.0, scoreMult: 1.0, startWave: 1 },
-    2: { label: "II. Harmonic Drift", speedMult: 1.18, hazardRate: 0.85, scoreMult: 1.25, startWave: 2 },
-    3: { label: "III. Coil Tempest", speedMult: 1.32, hazardRate: 0.72, scoreMult: 1.5, startWave: 3 },
-    4: { label: "IV. Sovereign Core", speedMult: 1.48, hazardRate: 0.6, scoreMult: 2.0, startWave: 4 },
+    1: { label: "I. Brass Ignition", speedMult: 0.85, hazardRate: 1.25, scoreMult: 1.0, startWave: 1, easyGuided: true },
+    2: { label: "II. Harmonic Drift", speedMult: 1.18, hazardRate: 0.85, scoreMult: 1.25, startWave: 2, easyGuided: false },
+    3: { label: "III. Coil Tempest", speedMult: 1.32, hazardRate: 0.72, scoreMult: 1.5, startWave: 3, easyGuided: false },
+    4: { label: "IV. Sovereign Core", speedMult: 1.48, hazardRate: 0.6, scoreMult: 2.0, startWave: 4, easyGuided: false },
   };
   let selectedLevel = 1;
 
@@ -258,13 +258,19 @@
   let puzzleProgress = 0;
 
   function rollPuzzle() {
-    const options = [
-      [1, 3],
-      [3, 1],
-      [1, 1],
-      [3, 3],
-    ];
-    puzzleSeq = options[Math.floor(Math.random() * options.length)];
+    const cfg = LEVELS[selectedLevel] || LEVELS[1];
+    if (cfg.easyGuided) {
+      // Easy Level 1 always uses the clear two-step S1 -> S3 sequence
+      puzzleSeq = [1, 3];
+    } else {
+      const options = [
+        [1, 3],
+        [3, 1],
+        [1, 1],
+        [3, 3],
+      ];
+      puzzleSeq = options[Math.floor(Math.random() * options.length)];
+    }
     puzzleProgress = 0;
     updatePuzzleUI();
   }
@@ -277,7 +283,15 @@
       el.classList.toggle("active", idx === puzzleProgress);
     });
     const expected = puzzleSeq[puzzleProgress];
-    puzzleHint.textContent = expected === 1 ? "Hint: Press 1" : "Hint: Press 3";
+    const stepNum = puzzleProgress + 1;
+    const cfg = LEVELS[selectedLevel] || LEVELS[1];
+    if (cfg.easyGuided) {
+      puzzleHint.textContent = expected === 1
+        ? `Step ${stepNum}/2: Press 1 (Attract)`
+        : `Step ${stepNum}/2: Press 3 (Repel)`;
+    } else {
+      puzzleHint.textContent = expected === 1 ? "Hint: Press 1" : "Hint: Press 3";
+    }
     btnAttract.classList.toggle("hint-glow", state === "playing" && expected === 1);
     btnRepel.classList.toggle("hint-glow", state === "playing" && expected === 3);
   }
