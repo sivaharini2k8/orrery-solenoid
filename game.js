@@ -23,6 +23,7 @@
   const gameoverOverlay = document.getElementById("gameover-overlay");
   const clearScoreEl = document.getElementById("clear-score");
   const clearTimeEl = document.getElementById("clear-time");
+  const replayLevelBtn = document.getElementById("replay-level-btn");
   const clearMenuBtn = document.getElementById("clear-menu-btn");
   const nextLevelBtn = document.getElementById("next-level-btn");
   const selectedLevelLabel = document.getElementById("selected-level-label");
@@ -658,9 +659,16 @@
     });
   }
   menuBtn.addEventListener("click", showMenu);
-  if (clearMenuBtn) clearMenuBtn.addEventListener("click", showMenu);
+  if (replayLevelBtn) {
+    replayLevelBtn.addEventListener("click", () => {
+      playClickSound();
+      startGame();
+    });
+  }
+  if (clearMenuBtn) clearMenuBtn.addEventListener("click", () => { playClickSound(); showMenu(); });
   if (nextLevelBtn) {
     nextLevelBtn.addEventListener("click", () => {
+      playClickSound();
       selectLevel(2);
       startGame();
     });

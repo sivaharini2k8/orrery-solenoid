@@ -207,13 +207,14 @@
       </div>
     </section>
 
-    <!-- Level Complete Overlay -->
+    <!-- Level Complete / Winning Screen Overlay -->
     <section id="level-complete-overlay" class="overlay hidden">
-      <div class="panel">
-        <div class="eyebrow">CALIBRATION COMPLETE</div>
+      <div class="panel win-panel">
+        <div class="win-crest" aria-hidden="true">✦</div>
+        <div class="eyebrow win-eyebrow">CALIBRATION COMPLETE</div>
         <h2 class="title">LEVEL 1 <span>CLEARED!</span></h2>
         <p class="subtitle">
-          Great work! You mastered the two-step solenoid sequence (<strong>S1 → S3</strong>).
+          Brilliant calibration! You mastered the solenoid sequence and kept the crystal in harmony.
         </p>
         <div class="stats-row">
           <div class="stat">
@@ -230,7 +231,8 @@
           </div>
         </div>
         <div class="menu-secondary-row">
-          <button id="clear-menu-btn" class="secondary-btn" type="button">MENU</button>
+          <button id="replay-level-btn" class="secondary-btn" type="button">REPLAY</button>
+          <button id="clear-menu-btn" class="secondary-btn" type="button">MAIN MENU</button>
           <button id="next-level-btn" class="primary-btn" type="button">NEXT LEVEL</button>
         </div>
       </div>
