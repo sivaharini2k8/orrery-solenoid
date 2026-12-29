@@ -86,14 +86,43 @@
   window.addEventListener("resize", resize);
   resize();
 
-  // Stars background
-  const stars = Array.from({ length: 120 }, () => ({
+  // Stars background (normal + bright sparkle stars + constellations)
+  const stars = Array.from({ length: 150 }, () => ({
     x: Math.random(),
     y: Math.random(),
-    r: 0.6 + Math.random() * 1.4,
+    r: 0.5 + Math.random() * 1.5,
     phase: Math.random() * Math.PI * 2,
-    speed: 0.4 + Math.random() * 1.2,
+    speed: 0.35 + Math.random() * 1.3,
+    tint: Math.random() < 0.25 ? "255, 224, 150" : Math.random() < 0.45 ? "180, 240, 255" : "243, 239, 230",
+    sparkle: Math.random() < 0.14,
   }));
+
+  const constellationPairs = [];
+  for (let i = 0; i < 18; i++) {
+    const a = stars[i];
+    let nearest = -1;
+    let bestD = 0.18;
+    for (let j = i + 1; j < 40; j++) {
+      const b = stars[j];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (d < bestD && d > 0.04) {
+        bestD = d;
+        nearest = j;
+      }
+    }
+    if (nearest !== -1) constellationPairs.push([a, stars[nearest]]);
+  }
+
+  // Fantasy golden clockwork gears behind the orrery
+  const bgGears = [
+    { ox: -0.78, oy: -0.48, radius: 0.34, teeth: 18, speed: 0.09, alpha: 0.22 },
+    { ox: -0.44, oy: -0.72, radius: 0.20, teeth: 12, speed: -0.15, alpha: 0.18 },
+    { ox: 0.78, oy: 0.46, radius: 0.38, teeth: 20, speed: -0.075, alpha: 0.22 },
+    { ox: 0.46, oy: 0.74, radius: 0.22, teeth: 14, speed: 0.13, alpha: 0.18 },
+    { ox: 0.76, oy: -0.58, radius: 0.24, teeth: 14, speed: 0.11, alpha: 0.16 },
+    { ox: -0.74, oy: 0.56, radius: 0.26, teeth: 16, speed: -0.10, alpha: 0.17 },
+    { ox: 0, oy: 0, radius: 1.09, teeth: 48, speed: 0.025, alpha: 0.12 },
+  ];
 
   // Game State
   const RING_COUNT = 4;
@@ -531,16 +560,129 @@
 
   // Draw helpers
   function drawStars() {
-    for (const s of stars) {
-      const twinkle = 0.4 + 0.6 * Math.abs(Math.sin(elapsed * s.speed + s.phase));
-      ctx.fillStyle = `rgba(243, 239, 230, ${twinkle * 0.45})`;
+    // Subtle constellation lines
+    ctx.lineWidth = 0.8;
+    for (const [a, b] of constellationPairs) {
+      ctx.strokeStyle = "rgba(212, 163, 89, 0.11)";
       ctx.beginPath();
-      ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2);
+      ctx.moveTo(a.x * width, a.y * height);
+      ctx.lineTo(b.x * width, b.y * height);
+      ctx.stroke();
+    }
+
+    for (const s of stars) {
+      const twinkle = 0.38 + 0.62 * Math.abs(Math.sin(elapsed * s.speed + s.phase));
+      const sx = s.x * width;
+      const sy = s.y * height;
+
+      ctx.fillStyle = `rgba(${s.tint}, ${twinkle * (s.sparkle ? 0.85 : 0.52)})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
       ctx.fill();
+
+      if (s.sparkle) {
+        const len = s.r * (3.2 + twinkle * 2.2);
+        ctx.strokeStyle = `rgba(${s.tint}, ${twinkle * 0.48})`;
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(sx - len, sy);
+        ctx.lineTo(sx + len, sy);
+        ctx.moveTo(sx, sy - len);
+        ctx.lineTo(sx, sy + len);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawGoldenGear(x, y, r, teeth, rotation, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rotation);
+    ctx.globalAlpha = alpha;
+
+    const outerR = r;
+    const rootR = r * 0.88;
+    const innerRimR = r * 0.68;
+    const hubR = r * 0.22;
+
+    const brassGrad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, outerR);
+    brassGrad.addColorStop(0, "#ffe4a3");
+    brassGrad.addColorStop(0.55, "#d4a359");
+    brassGrad.addColorStop(1, "#7d5324");
+
+    // Gear teeth silhouette
+    ctx.beginPath();
+    const step = (Math.PI * 2) / teeth;
+    for (let i = 0; i < teeth; i++) {
+      const a0 = i * step;
+      const a1 = a0 + step * 0.22;
+      const a2 = a0 + step * 0.48;
+      const a3 = a0 + step * 0.70;
+      if (i === 0) ctx.moveTo(Math.cos(a0) * rootR, Math.sin(a0) * rootR);
+      else ctx.lineTo(Math.cos(a0) * rootR, Math.sin(a0) * rootR);
+      ctx.lineTo(Math.cos(a1) * outerR, Math.sin(a1) * outerR);
+      ctx.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+      ctx.lineTo(Math.cos(a3) * rootR, Math.sin(a3) * rootR);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = brassGrad;
+    ctx.lineWidth = Math.max(1.5, r * 0.045);
+    ctx.stroke();
+
+    // Inner rim
+    ctx.beginPath();
+    ctx.arc(0, 0, innerRimR, 0, Math.PI * 2);
+    ctx.strokeStyle = brassGrad;
+    ctx.lineWidth = Math.max(1.4, r * 0.035);
+    ctx.stroke();
+
+    // Spokes
+    const spokes = 6;
+    ctx.lineWidth = Math.max(1.4, r * 0.035);
+    for (let i = 0; i < spokes; i++) {
+      const a = (i * Math.PI * 2) / spokes;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * hubR, Math.sin(a) * hubR);
+      ctx.lineTo(Math.cos(a) * innerRimR, Math.sin(a) * innerRimR);
+      ctx.stroke();
+    }
+
+    // Center hub
+    ctx.beginPath();
+    ctx.arc(0, 0, hubR, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(18, 22, 36, 0.85)";
+    ctx.fill();
+    ctx.strokeStyle = brassGrad;
+    ctx.lineWidth = Math.max(1.2, r * 0.03);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawBackgroundGears() {
+    for (const g of bgGears) {
+      drawGoldenGear(
+        cx + g.ox * maxRadius,
+        cy + g.oy * maxRadius,
+        g.radius * maxRadius,
+        g.teeth,
+        elapsed * g.speed,
+        g.alpha
+      );
     }
   }
 
   function drawOrreryRings() {
+    // Soft golden nebula halo around the orrery
+    const halo = ctx.createRadialGradient(cx, cy, maxRadius * 0.15, cx, cy, maxRadius * 1.15);
+    halo.addColorStop(0, "rgba(212, 163, 89, 0.10)");
+    halo.addColorStop(0.55, "rgba(212, 163, 89, 0.04)");
+    halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(cx, cy, maxRadius * 1.15, 0, Math.PI * 2);
+    ctx.fill();
+
     // Outer brass compass tick marks
     const tickR = maxRadius * 1.03;
     ctx.save();
@@ -550,8 +692,8 @@
       const a = (i / 48) * Math.PI * 2;
       const major = i % 4 === 0;
       const len = major ? 12 : 5;
-      ctx.strokeStyle = major ? "rgba(212, 163, 89, 0.42)" : "rgba(212, 163, 89, 0.16)";
-      ctx.lineWidth = major ? 1.5 : 1;
+      ctx.strokeStyle = major ? "rgba(245, 211, 147, 0.55)" : "rgba(212, 163, 89, 0.22)";
+      ctx.lineWidth = major ? 1.6 : 1;
       ctx.beginPath();
       ctx.moveTo(Math.cos(a) * tickR, Math.sin(a) * tickR);
       ctx.lineTo(Math.cos(a) * (tickR + len), Math.sin(a) * (tickR + len));
@@ -559,12 +701,26 @@
     }
     ctx.restore();
 
+    // Decorative astrolabe cross-arcs
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-elapsed * 0.015);
+    ctx.strokeStyle = "rgba(245, 211, 147, 0.12)";
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, maxRadius * 0.99, maxRadius * 0.42, 0.35, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(0, 0, maxRadius * 0.99, maxRadius * 0.42, -0.35, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
     // Concentric orbital rings
     ringRadii.forEach((r, idx) => {
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.strokeStyle = idx % 2 === 0 ? "rgba(212, 163, 89, 0.30)" : "rgba(212, 163, 89, 0.18)";
-      ctx.lineWidth = idx === 0 || idx === ringRadii.length - 1 ? 1.6 : 1.1;
+      ctx.strokeStyle = idx % 2 === 0 ? "rgba(245, 211, 147, 0.36)" : "rgba(212, 163, 89, 0.22)";
+      ctx.lineWidth = idx === 0 || idx === ringRadii.length - 1 ? 1.7 : 1.15;
       ctx.stroke();
     });
   }
@@ -642,6 +798,7 @@
     // Background clear
     ctx.clearRect(-20, -20, width + 40, height + 40);
     drawStars();
+    drawBackgroundGears();
     drawOrreryRings();
 
     // Pulse wave
