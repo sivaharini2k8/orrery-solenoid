@@ -224,15 +224,45 @@ body {
   color: var(--text);
 }
 
-/* Bottom Controls */
+/* Bottom Solenoid Machine Buttons */
 .touch-controls {
   position: absolute;
-  bottom: 18px;
+  bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  gap: 12px;
+  gap: 10px;
   z-index: 10;
+}
+
+.solenoid-panel {
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(42, 31, 18, 0.88), rgba(16, 13, 10, 0.92));
+  border: 1px solid rgba(212, 163, 89, 0.55);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 228, 163, 0.25);
+}
+
+.solenoid-btn {
+  position: relative;
+  border-radius: 10px;
+  padding: 9px 14px;
+  background: linear-gradient(180deg, rgba(32, 26, 20, 0.95), rgba(15, 19, 32, 0.95));
+  border: 1px solid rgba(212, 163, 89, 0.45);
+}
+
+.coil-cap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 800;
+  color: #140f08;
+  background: radial-gradient(circle at 35% 35%, #ffe4a3, #c86d44 75%);
+  box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.4);
 }
 
 .ctrl-btn {

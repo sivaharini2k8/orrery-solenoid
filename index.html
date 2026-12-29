@@ -61,11 +61,20 @@
       </div>
     </aside>
 
-    <!-- Touch / quick controls bar (visible during play) -->
-    <div id="touch-controls" class="touch-controls hidden">
-      <button id="btn-attract" class="ctrl-btn attract" type="button">ATTRACT <kbd>SPACE</kbd></button>
-      <button id="btn-pulse" class="ctrl-btn pulse" type="button" disabled>PULSE <kbd>E</kbd></button>
-      <button id="btn-repel" class="ctrl-btn repel" type="button">REPEL <kbd>SHIFT</kbd></button>
+    <!-- Three Solenoid Buttons (visible during play) -->
+    <div id="touch-controls" class="touch-controls solenoid-panel hidden" aria-label="Solenoid controls">
+      <button id="btn-attract" class="ctrl-btn solenoid-btn attract" type="button">
+        <span class="coil-cap">S1</span>
+        ATTRACT <kbd>SPACE</kbd>
+      </button>
+      <button id="btn-pulse" class="ctrl-btn solenoid-btn pulse" type="button" disabled>
+        <span class="coil-cap">S2</span>
+        PULSE <kbd>E</kbd>
+      </button>
+      <button id="btn-repel" class="ctrl-btn solenoid-btn repel" type="button">
+        <span class="coil-cap">S3</span>
+        REPEL <kbd>SHIFT</kbd>
+      </button>
     </div>
 
     <!-- Start Overlay -->

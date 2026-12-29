@@ -856,6 +856,164 @@
     ctx.shadowBlur = 0;
   }
 
+  function drawBrassMachineAndBeam() {
+    const baseW = Math.min(340, maxRadius * 1.18);
+    const baseY = cy + maxRadius * 0.90;
+    const pivotY = cy - maxRadius * 0.72;
+    const beamHalf = Math.min(185, maxRadius * 0.68);
+
+    // Smooth beam tilt driven by active solenoid polarity
+    const targetTilt = attractHeld && !repelHeld ? -0.22 : repelHeld && !attractHeld ? 0.22 : Math.sin(elapsed * 1.2) * 0.04;
+    if (typeof drawBrassMachineAndBeam.tilt !== "number") drawBrassMachineAndBeam.tilt = 0;
+    drawBrassMachineAndBeam.tilt += (targetTilt - drawBrassMachineAndBeam.tilt) * 0.12;
+    const tilt = drawBrassMachineAndBeam.tilt;
+
+    // --- Brass Machine Pedestal (bottom behind rings) ---
+    ctx.save();
+    const pedGrad = ctx.createLinearGradient(cx - baseW / 2, baseY - 26, cx + baseW / 2, baseY + 26);
+    pedGrad.addColorStop(0, "#5e3e1b");
+    pedGrad.addColorStop(0.5, "#d4a359");
+    pedGrad.addColorStop(1, "#5e3e1b");
+
+    // Vertical brass support pillar connecting pedestal to the solenoid core
+    ctx.fillStyle = "rgba(212, 163, 89, 0.22)";
+    ctx.fillRect(cx - 10, cy, 20, Math.max(0, baseY - cy));
+    ctx.strokeStyle = "rgba(245, 211, 147, 0.35)";
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(cx - 10, cy, 20, Math.max(0, baseY - cy));
+
+    // Pedestal trapezoid base
+    ctx.beginPath();
+    ctx.moveTo(cx - baseW * 0.34, baseY - 14);
+    ctx.lineTo(cx + baseW * 0.34, baseY - 14);
+    ctx.lineTo(cx + baseW * 0.44, baseY + 14);
+    ctx.lineTo(cx - baseW * 0.44, baseY + 14);
+    ctx.closePath();
+    ctx.fillStyle = pedGrad;
+    ctx.globalAlpha = 0.72;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = "#f5d393";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Brass rivets on pedestal
+    for (let i = -3; i <= 3; i++) {
+      ctx.beginPath();
+      ctx.arc(cx + i * (baseW * 0.095), baseY, 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffe4a3";
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // --- Overhead Balance Beam & Glowing Crystal ---
+    ctx.save();
+    // Fulcrum bracket
+    ctx.strokeStyle = "rgba(212, 163, 89, 0.5)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx, pivotY - 24);
+    ctx.lineTo(cx, pivotY);
+    ctx.stroke();
+
+    // Tilted brass balance beam
+    ctx.translate(cx, pivotY);
+    ctx.rotate(tilt);
+
+    const beamGrad = ctx.createLinearGradient(-beamHalf, 0, beamHalf, 0);
+    beamGrad.addColorStop(0, "#8c5c26");
+    beamGrad.addColorStop(0.5, "#ffe4a3");
+    beamGrad.addColorStop(1, "#8c5c26");
+    ctx.strokeStyle = beamGrad;
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-beamHalf, 0);
+    ctx.lineTo(beamHalf, 0);
+    ctx.stroke();
+
+    // Beam end weights (hanging brass spheres)
+    const activeLeft = attractHeld && !repelHeld;
+    const activeRight = repelHeld && !attractHeld;
+
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "rgba(245, 211, 147, 0.55)";
+    ctx.beginPath();
+    ctx.moveTo(-beamHalf, 0);
+    ctx.lineTo(-beamHalf, 22);
+    ctx.moveTo(beamHalf, 0);
+    ctx.lineTo(beamHalf, 22);
+    ctx.stroke();
+
+    // Left weight (cyan attract coil)
+    ctx.beginPath();
+    ctx.arc(-beamHalf, 26, 8, 0, Math.PI * 2);
+    ctx.fillStyle = activeLeft ? "#38e8ff" : "#c86d44";
+    ctx.shadowColor = activeLeft ? "#38e8ff" : "transparent";
+    ctx.shadowBlur = activeLeft ? 16 : 0;
+    ctx.fill();
+
+    // Right weight (magenta repel coil)
+    ctx.beginPath();
+    ctx.arc(beamHalf, 26, 8, 0, Math.PI * 2);
+    ctx.fillStyle = activeRight ? "#ff5fa2" : "#c86d44";
+    ctx.shadowColor = activeRight ? "#ff5fa2" : "transparent";
+    ctx.shadowBlur = activeRight ? 16 : 0;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Fulcrum pivot nut
+    ctx.beginPath();
+    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffe4a3";
+    ctx.fill();
+    ctx.strokeStyle = "#5e3e1b";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+
+    // --- Levitating Harmonic Crystal above fulcrum ---
+    const bob = Math.sin(elapsed * 2.8) * 5;
+    const cryX = cx;
+    const cryY = pivotY - 38 + bob;
+    const cryColor = attractHeld && !repelHeld ? "#38e8ff" : repelHeld && !attractHeld ? "#ff5fa2" : "#7bf5ff";
+
+    ctx.save();
+    ctx.translate(cryX, cryY);
+    ctx.shadowColor = cryColor;
+    ctx.shadowBlur = 22;
+
+    ctx.beginPath();
+    ctx.moveTo(0, -18);
+    ctx.lineTo(11, -3);
+    ctx.lineTo(7, 13);
+    ctx.lineTo(0, 18);
+    ctx.lineTo(-7, 13);
+    ctx.lineTo(-11, -3);
+    ctx.closePath();
+
+    const cGrad = ctx.createLinearGradient(-10, -16, 10, 16);
+    cGrad.addColorStop(0, "#ffffff");
+    cGrad.addColorStop(0.45, cryColor);
+    cGrad.addColorStop(1, "#1c4b6e");
+    ctx.fillStyle = cGrad;
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.7)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Inner facet highlight
+    ctx.beginPath();
+    ctx.moveTo(0, -18);
+    ctx.lineTo(0, 18);
+    ctx.moveTo(-11, -3);
+    ctx.lineTo(11, -3);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function draw() {
     ctx.save();
     if (shake > 0) {
@@ -868,6 +1026,7 @@
     ctx.clearRect(-20, -20, width + 40, height + 40);
     drawStars();
     drawBackgroundGears();
+    drawBrassMachineAndBeam();
     drawOrreryRings();
 
     // Pulse wave
